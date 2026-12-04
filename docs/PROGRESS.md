@@ -29,3 +29,9 @@ Private repository on branch main. Initial milestone 1ced2ad created the npm/Tur
 1. Configure a development Supabase project or Docker engine, apply migrations and exercise Auth, Storage and Realtime through two devices and one administrator session. Check email template and recovery flow.
 2. Complete mentor-assigned tasks, document upload and review, reminders, richer agent context, user management and native dashboard parity. See KNOWN_ISSUES.md.
 3. Set provider credentials in the API environment, evaluate cited outputs against official sources, configure hosting and EAS, then run the user acceptance scenarios and pilot.
+
+## Pilot and packaging follow-up
+
+Added the public project page, a real rendered screenshot, pilot evaluation worksheet, Maestro restart scenario and local Auth/Storage integration script. The web page built and rendered without horizontal overflow at 375 pixels. The administrator Sentinel panel now requests a briefing using aggregate queue counts. Its Vite build passed. Live inference, the Maestro flow and local Supabase integration script still require configured services.
+
+GitHub CI completed successfully after the clean install lockfile fix in 0c78232. Commit a95fad7 added a manual Android packaging workflow. Local Gradle timed out during Expo plugin configuration. Use the GitHub Actions packaging result for the preview artifact. No production service was provisioned.

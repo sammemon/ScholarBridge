@@ -23,3 +23,7 @@ The mobile app uses Expo Router, React Native, SecureStore, and Supabase. Expres
 Run `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build`. An Expo Android export contains JavaScript and assets. EAS must build the signed installable application separately.
 
 See [progress](docs/PROGRESS.md), [known issues](docs/KNOWN_ISSUES.md), [architecture](docs/ARCHITECTURE.md), [requirements](docs/REQUIREMENTS.md), and [deployment](docs/DEPLOYMENT.md).
+
+## Project page and pilot
+
+Run `npm run dev -w @scholarbridge/web` to open the public project page. See the [rendered project page](docs/screenshots/project-page.png), [pilot worksheet](docs/PILOT_PROTOCOL.md), and [device checks](docs/DEVICE_CHECKS.md). The administrator dashboard includes an AI Sentinel briefing for aggregate queue counts.

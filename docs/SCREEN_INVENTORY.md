@@ -7,6 +7,7 @@ Inspected the rendered Figma Make welcome screen, demo account chooser, and stud
 | Welcome and demo chooser | Get started, sign in, student, verified mentor, administrator | Supabase registration and sign-in. Existing authenticated roles route to their own experience. |
 | Student home | Goal, readiness, recommendations, tracker, deadlines. Home, Explore, AI Agent, Mentorship, Profile | Academic draft, published catalogue, weighted matching, tasks, AI proposals and mentorship cases. Aggregate home layout pending. |
 | Mentor home | Capacity, requests, posts, sessions. Home, Explore, AI Copilot, Mentorship, Profile | Applications, private evidence, offers, unified cases, community publication and AI guidance. |
-| Administrative overview | Accounts, review queue, reports, Sentinel briefing. Overview, AI Sentinel, Verification, Reports, Users | Role-checked case review, private evidence, counts, moderation and audit history. Sentinel briefing and user management remain incomplete. |
+| Administrative overview | Accounts, review queue, reports, Sentinel briefing. Overview, AI Sentinel, Verification, Reports, Users | Role-checked case review, private evidence, counts, moderation and audit history. Sentinel includes aggregate briefings. User management remains incomplete. |
 
 Full click-through coverage and pixel-level visual comparison remain outstanding.
+

@@ -1,0 +1,34 @@
+appId: pk.edu.muet.scholarbridge
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Email address"
+- tapOn: "Email address"
+- inputText: ${STUDENT_EMAIL}
+- tapOn: "Password"
+- inputText: ${STUDENT_PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    index: 1
+- extendedWaitUntil:
+    visible: "Welcome, ${STUDENT_NAME}"
+    timeout: 15000
+- tapOn: "Preparation"
+- tapOn: "Preparation task"
+- inputText: ${TASK_TITLE}
+- hideKeyboard
+- tapOn: "Add task"
+- assertVisible: ".*${TASK_TITLE}.*"
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Welcome, ${STUDENT_NAME}"
+    timeout: 15000
+- tapOn: "Preparation"
+- assertVisible: ".*${TASK_TITLE}.*"
+- scrollUntilVisible:
+    element: "Sign out"
+    direction: DOWN
+- tapOn: "Sign out"
+- assertVisible: "Email address"

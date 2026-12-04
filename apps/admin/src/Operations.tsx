@@ -1,3 +1,4 @@
+import Sentinel from "./Sentinel";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 type Case = { id: string; post_id: string; reason: string; resolved: boolean };
@@ -52,6 +53,7 @@ export default function Operations({ db }: { db: SupabaseClient }) {
 	return (
 		<section>
 			<h2>Platform overview</h2>
+			<Sentinel db={db} counts={counts} />
 			<p>
 				{Object.entries(counts)
 					.map(([k, v]) => k + " · " + v)
