@@ -35,3 +35,9 @@ Private repository on branch main. Initial milestone 1ced2ad created the npm/Tur
 Added the public project page, a real rendered screenshot, pilot evaluation worksheet, Maestro restart scenario and local Auth/Storage integration script. The web page built and rendered without horizontal overflow at 375 pixels. The administrator Sentinel panel now requests a briefing using aggregate queue counts. Its Vite build passed. Live inference, the Maestro flow and local Supabase integration script still require configured services.
 
 GitHub CI completed successfully after the clean install lockfile fix in 0c78232. Commit a95fad7 added a manual Android packaging workflow. Local Gradle timed out during Expo plugin configuration. Use the GitHub Actions packaging result for the preview artifact. No production service was provisioned.
+
+## Verified Android preview and data validation
+
+The Android preview workflow succeeded on source a95fad7. Retrieve the arm64 artifact from https://github.com/sammemon/ScholarBridge/actions/runs/47409852437. The repository had no mobile service variables when it was built, so the preview displays configuration guidance. It still requires physical-device testing, deployment endpoints and a configured build before pilot use.
+
+Added scripts/admin-browser-check.mjs and exercised the login and verification UI in Edge using intercepted fixture responses. It passed student denial, review reason validation and administrator approval submission. A seventh SQL migration requires uploaded evidence, validates matching and academic data types, and enforces a review reason directly in the database. npm test now passes 18 tests in five files. The public site and admin briefing also passed GitHub CI in run 47411737963.

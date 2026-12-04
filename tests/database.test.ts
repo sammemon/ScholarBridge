@@ -136,3 +136,9 @@ it("requires the owner to approve each proposed task and saves it once", async (
 		{ title: "Review CV" },
 	]);
 });
+it('validates matching data and requires a recorded review reason', async () => {
+ await login(mentor);
+ await expect(db.query("update mentor_offers set traits=$1 where mentor_id=$2",[JSON.stringify({language:42}),mentor])).rejects.toThrow();
+ await login(admin);
+ await expect(db.exec("update mentor_applications set status='rejected',reason='  '")).rejects.toThrow();
+});
