@@ -1,0 +1,31 @@
+# Development record · 5 December 2026
+
+Private repository on branch main. Initial milestone 1ced2ad created the npm/Turbo foundation, native client, API, dashboard and identity migration. Subsequent development added the remaining files listed below. Use git log --oneline for exact milestone revisions.
+
+| Module | Status | Evidence and remaining check |
+|---|---|---|
+| Workspaces and builds | Tested | npm install, build, typecheck and lint. Express, Vite and Expo Android export completed. |
+| Auth and academic onboarding | Implemented | Supabase signup, email confirmation, password recovery, SecureStore and resumable five-part draft. Hosted email and device restart checks pending. |
+| Mentor verification and review | Implemented | Private bucket policies, administrator review UI, evidence resubmission and SQL audit trail. SQL authorization tested. Live uploads pending. |
+| Catalogue and eligibility | Tested in part | Erasmus Mundus family record checked against the European Commission. Four degree-assessment tests. Individual programme evaluation pending. |
+| Mentor matching | Tested | Configurable seven-factor algorithm, score breakdowns, availability and capacity filters, deterministic ties. Pilot relevance evaluation pending. |
+| Mentorship and messages | Tested in part | Database transitions, duplicate prevention and membership isolation tested. Mobile screens and Realtime subscription implemented. Device delivery pending. |
+| Preparation and Explore | Implemented | Private tasks, mentor-only publication, bookmarks, reports, moderation. Document feedback and notifications outstanding. |
+| AI assistance | Tested in part | Provider adapters, read-only catalogue retrieval, structured responses and user-approved tasks. Mock provider and transactional approval checks pass. Live model quality and full role context pending. |
+| Administration | Implemented | Mentor case decisions, source-linked catalogue entry, overview counts, report handling and review history. Browser smoke check covers the unconfigured entry screen. |
+| Deployment and pilot | Blocked in part | GitHub private source pushed. Service credentials, deployment project selection, device tests and participant recruitment outstanding. |
+
+## Session verification
+
+- Checked Node, npm, Git, gh authentication and repository visibility. Inspected rendered prototype role dashboards in Edge. No survey response dataset was supplied.
+- Created apps/mobile, apps/api, apps/admin, packages/matching-engine, six SQL migrations, development seed, test suite, CI configuration, support scripts and technical documentation.
+- npm install initially exhausted the C: cache. Re-running with temporary files and npm cache on D: succeeded. Generated package-lock.json.
+- npm test passed 17 tests across five files. SQL ran against PGlite with test Auth and Storage schemas. No live accounts or real evidence used.
+- npm run typecheck passed for all three applications. npm run lint exited successfully with 37 warnings and 14 informational findings. npm run build compiled Express and Vite and exported the Expo Android bundle. node scripts/smoke.mjs passed a real HTTP health check and rendered the dashboard entry screen in Edge.
+- Expo prebuild generated the Android project locally. Signed distribution, hosted application URLs and authenticated screenshots remain outstanding.
+
+## Continue from here
+
+1. Configure a development Supabase project or Docker engine, apply migrations and exercise Auth, Storage and Realtime through two devices and one administrator session. Check email template and recovery flow.
+2. Complete mentor-assigned tasks, document upload and review, reminders, richer agent context, user management and native dashboard parity. See KNOWN_ISSUES.md.
+3. Set provider credentials in the API environment, evaluate cited outputs against official sources, configure hosting and EAS, then run the user acceptance scenarios and pilot.

@@ -9,3 +9,8 @@ coverage/
 *.tsbuildinfo
 supabase/.temp/
 supabase/.branches/
+
+/apps/mobile/android/
+/apps/mobile/ios/
+*.jks
+*.keystore

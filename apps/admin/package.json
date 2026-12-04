@@ -1,19 +1,19 @@
 {
-  "name": "@scholarbridge/admin",
-  "private": true,
-  "version": "0.1.0",
-  "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit"
-  },
-  "dependencies": {
-    "react": "19.1.0",
-    "react-dom": "19.1.0",
-    "@supabase/supabase-js": "^2.49.0"
-  },
-  "devDependencies": {
-    "vite": "^6.3.0",
-    "@types/react-dom": "^19.1.0"
-  }
+	"name": "@scholarbridge/admin",
+	"private": true,
+	"version": "0.1.0",
+	"scripts": {
+		"dev": "vite",
+		"build": "tsc --noEmit && vite build",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"react": "19.1.0",
+		"react-dom": "19.1.0",
+		"@supabase/supabase-js": "^2.49.0"
+	},
+	"devDependencies": {
+		"vite": "^6.3.0",
+		"@types/react-dom": "^19.1.0"
+	}
 }

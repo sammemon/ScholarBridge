@@ -1,0 +1,56 @@
+openapi: 3.1.0
+info:
+  title: ScholarBridge API
+  version: 0.1.0
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      security: []
+      responses:
+        '200': {description: Process is running}
+  /v1/me:
+    get:
+      responses:
+        '200': {description: Authenticated member profile}
+        '401': {description: Missing or invalid token}
+  /v1/academic:
+    get:
+      responses:
+        '200': {description: Current member draft or null}
+    put:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [details, step, complete]
+              properties:
+                details: {type: object, additionalProperties: {type: string}}
+                step: {type: integer, minimum: 0, maximum: 4}
+                complete: {type: boolean}
+      responses:
+        '200': {description: Draft saved}
+        '403': {description: Student access required}
+  /v1/assistant:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question, consent]
+              properties:
+                question: {type: string, maxLength: 2000}
+                consent: {const: true}
+      responses:
+        '200': {description: Validated guidance with cited records and proposals}
+        '503': {description: Provider configuration unavailable}

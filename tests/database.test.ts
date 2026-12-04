@@ -1,0 +1,138 @@
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+const db = new PGlite();
+const student = "00000000-0000-4000-8000-000000000001",
+	mentor = "00000000-0000-4000-8000-000000000002",
+	other = "00000000-0000-4000-8000-000000000003",
+	admin = "00000000-0000-4000-8000-000000000004";
+async function login(id: string) {
+	await db.exec("reset role;set role authenticated");
+	await db.query("select set_config('app.uid',$1,false)", [id]);
+}
+beforeAll(async () => {
+	await db.exec(`create schema auth;create schema storage;create role anon;create role authenticated;
+ create table auth.users(id uuid primary key,raw_user_meta_data jsonb);
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('app.uid',true),'')::uuid$$;
+ grant usage on schema auth,storage to authenticated;
+ create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ create table storage.objects(bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert on storage.objects to authenticated;
+ create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;
+ create publication supabase_realtime;`);
+	for (const file of readdirSync("supabase/migrations").sort())
+		await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
+	for (const [id, role] of [
+		[student, "student"],
+		[mentor, "mentor"],
+		[other, "admin"],
+		[admin, "student"],
+	])
+		await db.query("insert into auth.users values ($1,$2)", [
+			id,
+			JSON.stringify({ role }),
+		]);
+	await db.query("update public.profiles set role='admin' where id=$1", [
+		admin,
+	]);
+}, 60000);
+afterAll(async () => {
+	await db.close();
+});
+it("keeps identity and academic drafts private", async () => {
+	await login(student);
+	await db.query("insert into academic_profiles(user_id) values($1)", [
+		student,
+	]);
+	await login(other);
+	expect((await db.query("select role from profiles")).rows).toEqual([
+		{ role: "student" },
+	]);
+	expect((await db.query("select * from academic_profiles")).rows).toEqual([]);
+	await expect(db.exec("update profiles set role='admin'")).rejects.toThrow();
+});
+it("requires human approval, limits capacity and isolates conversations", async () => {
+	await login(mentor);
+	await db.query("insert into storage.objects values('mentor-evidence',$1)", [
+		mentor + "/award.pdf",
+	]);
+	await db.query(
+		"insert into mentor_applications(user_id,biography,scholarship,evidence_path) values($1,'Biography','Award',$2)",
+		[mentor, mentor + "/award.pdf"],
+	);
+	await db.query("insert into mentor_offers values($1,true,1,'{}')", [mentor]);
+	await login(student);
+	expect((await db.query("select * from storage.objects")).rows).toHaveLength(
+		0,
+	);
+	expect(
+		(await db.query("select * from mentor_directory()")).rows,
+	).toHaveLength(0);
+	await login(admin);
+	await db.exec(
+		"update mentor_applications set status='approved',reason='Reviewed'",
+	);
+	expect((await db.query("select * from review_history")).rows).toHaveLength(1);
+	await login(student);
+	const req = () =>
+		db.query<{ id: string }>(
+			"select request_mentorship($1,'Prepare documents',4::smallint) id",
+			[mentor],
+		);
+	const id = (await req()).rows[0].id;
+	await expect(req()).rejects.toThrow();
+	await login(mentor);
+	await db.query("select change_mentorship($1,'active')", [id]);
+	await db.query(
+		"insert into messages(mentorship_id,body) values($1,'Hello')",
+		[id],
+	);
+	await login(student);
+	expect((await db.query("select body from messages")).rows).toEqual([
+		{ body: "Hello" },
+	]);
+	await login(other);
+	expect((await db.query("select * from messages")).rows).toHaveLength(0);
+	await expect(req()).rejects.toThrow();
+});
+it("keeps publications restricted and moderation private", async () => {
+	await login(student);
+	const publish = () =>
+		db.query<{ id: string }>(
+			"insert into posts(title,body,category) values('Test resource','Test body','Resource') returning id",
+		);
+	await expect(publish()).rejects.toThrow();
+	await login(mentor);
+	const post = (await publish()).rows[0].id;
+	await login(student);
+	await db.query(
+		"insert into reports(post_id,reason) values($1,'Needs review')",
+		[post],
+	);
+	await login(other);
+	expect((await db.query("select * from reports")).rows).toHaveLength(0);
+	await login(admin);
+	await db.query("update posts set hidden=true where id=$1", [post]);
+	await login(student);
+	expect(
+		(await db.query("select * from posts where id=$1", [post])).rows,
+	).toHaveLength(0);
+});
+it("requires the owner to approve each proposed task and saves it once", async () => {
+	await login(student);
+	const run = await db.query<{ id: string }>(
+		"insert into ai_sessions(owner_id,agent,question,response) values($1,'Navigator','Question',$2) returning id",
+		[student, JSON.stringify({ tasks: ["Review CV"] })],
+	);
+	const approve = () => db.query("select approve_task($1,0)", [run.rows[0].id]);
+	expect((await db.query("select * from preparation_tasks")).rows).toHaveLength(
+		0,
+	);
+	await login(other);
+	await expect(approve()).rejects.toThrow();
+	await login(student);
+	await approve();
+	await approve();
+	expect((await db.query("select title from preparation_tasks")).rows).toEqual([
+		{ title: "Review CV" },
+	]);
+});

@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: scholarbridge-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build -w @scholarbridge/api
+    startCommand: npm start -w @scholarbridge/api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.20.0
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
