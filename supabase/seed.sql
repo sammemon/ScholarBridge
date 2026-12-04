@@ -1,0 +1,1 @@
+-- No personal identities or unverified scholarship records are seeded.
