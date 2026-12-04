@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AppState, ScrollView, Text } from "react-native";
+import { Platform, AppState, ScrollView, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { Session } from "@supabase/supabase-js";
 import Auth from "../src/Auth";
@@ -125,7 +125,7 @@ export default function Home() {
 				keyboardShouldPersistTaps="handled"
 			>
 				<Text style={s.brand}>ScholarBridge</Text>
-				{!db ? (
+				{!db && Platform.OS === "web" ? <Auth /> : !db ? (
 					<Text style={s.body}>
 						Configure the public Supabase URL and key to connect ScholarBridge.
 					</Text>
@@ -161,3 +161,4 @@ export default function Home() {
 		</SafeAreaView>
 	);
 }
+

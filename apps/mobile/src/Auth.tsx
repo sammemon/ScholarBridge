@@ -80,11 +80,11 @@ export default function Auth() {
 					change={setCode}
 				/>
 			)}
-			<Text accessibilityLiveRegion="polite">{message}</Text>
+			<Text accessibilityLiveRegion="polite">{message || (!db ? "Preview mode · Connect Supabase to enable account access." : "")}</Text>
 			<Action
 				label={busy ? "Please wait…" : mode}
 				onPress={submit}
-				disabled={busy}
+				disabled={busy || !db}
 			/>
 			{(["Sign in", "Register", "Forgot password"] as const)
 				.filter((m) => m !== mode)
@@ -104,3 +104,4 @@ export default function Auth() {
 		</>
 	);
 }
+

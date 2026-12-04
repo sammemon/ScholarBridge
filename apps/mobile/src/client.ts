@@ -1,4 +1,5 @@
 import "react-native-url-polyfill/auto";
+import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { createClient } from "@supabase/supabase-js";
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -7,7 +8,7 @@ export const db =
 	url && key
 		? createClient(url, key, {
 				auth: {
-					storage: {
+					storage: Platform.OS === "web" ? undefined : {
 						getItem: SecureStore.getItemAsync,
 						setItem: SecureStore.setItemAsync,
 						removeItem: SecureStore.deleteItemAsync,
@@ -42,3 +43,4 @@ export async function api<T>(
 		);
 	return response.json();
 }
+
