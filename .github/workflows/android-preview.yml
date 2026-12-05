@@ -34,10 +34,13 @@ jobs:
         working-directory: apps/mobile
       - run: bash gradlew assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures="$PREVIEW_ABI"
         working-directory: apps/mobile/android
+      - name: Verify native React library for requested architecture
+        run: unzip -t apps/mobile/android/app/build/outputs/apk/release/app-release.apk "lib/$PREVIEW_ABI/libreactnative.so"
       - uses: actions/upload-artifact@v4
         with:
           name: ScholarBridge-Android-${{ inputs.architecture }}-preview
           path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
+
 

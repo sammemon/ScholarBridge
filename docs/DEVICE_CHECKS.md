@@ -7,3 +7,7 @@ The flow in .maestro/student-session.yaml signs in, saves a task, restarts the a
 For private Storage integration run node scripts/check-local-supabase.mjs against a local Supabase stack after applying migrations. It creates three confirmed fixture accounts, tests password login, verifies ownership and reads a synthetic document with two identities. It removes only the accounts and evidence created by that invocation. It requires the local anon key and local service role key in the process environment.
 
 These suites require configured runtime services. The current session exercised embedded SQL, HTTP tests, the built dashboard entry screen and Expo bundling.
+
+## Native preview on Windows
+
+Choose x86_64 when dispatching the Android preview workflow for an Intel/AMD emulator. Choose arm64-v8a for a matching physical phone. Wait for Android to boot, download and extract the corresponding APK, then run scripts/show-android-preview.ps1 with -Apk, -Serial and -Adb. Pass -Screenshot to save an image from the guest display. The script checks the React Native shared library against the primary device architecture and checks the actual Android view hierarchy after launch.
