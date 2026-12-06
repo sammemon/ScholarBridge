@@ -41,3 +41,11 @@ GitHub CI completed successfully after the clean install lockfile fix in 0c78232
 The Android preview workflow succeeded on source a95fad7. Retrieve the arm64 artifact from https://github.com/sammemon/ScholarBridge/actions/runs/47409852437. The repository had no mobile service variables when it was built, so the preview displays configuration guidance. It still requires physical-device testing, deployment endpoints and a configured build before pilot use.
 
 Added scripts/admin-browser-check.mjs and exercised the login and verification UI in Edge using intercepted fixture responses. It passed student denial, review reason validation and administrator approval submission. A seventh SQL migration requires uploaded evidence, validates matching and academic data types, and enforces a review reason directly in the database. npm test now passes 18 tests in five files. The public site and admin briefing also passed GitHub CI in run 47411737963.
+
+## Mobile interface redesign
+
+The native welcome now introduces the scholarship journey before the account form. Signed-in navigation uses Home, Explore, Plan and Profile. Offline builds expose a student demo with sample programme, mentor and resource screens, saved programmes, mentorship requests, a preparation checklist and sample Navigator suggestions. Public demo login is student@scholarbridge.demo with the password BridgeDemo2026. It enters an isolated, in-memory workspace without a Supabase session. Real account access still requires configured services.
+
+Mobile type checking passed. Source commit 647a6c2 was pushed and Android workflow 47637760434 was dispatched for x86_64.
+
+A browser smoke check of the shared React Native screen logic confirmed invalid and valid demo credentials, direct demo entry, saving a programme, and checklist progress. Android package and emulator verification are tracked separately.

@@ -35,7 +35,7 @@ do {
     if ($LASTEXITCODE) { continue }
     $xml = (& $Adb -s $Serial shell cat /sdcard/scholarbridge-preview.xml) -join ""
     if ($xml -match 'package="pk.edu.muet.scholarbridge"' -and
-        $xml -match 'Sign in|Welcome,|Register') {
+        $xml -match 'Get started|Sign in|Welcome,|Register') {
         if ($Screenshot) {
             & $Adb -s $Serial shell screencap -p /sdcard/scholarbridge-preview.png
             & $Adb -s $Serial pull /sdcard/scholarbridge-preview.png $Screenshot
@@ -46,3 +46,4 @@ do {
     }
 } while ((Get-Date) -lt $deadline)
 throw "The native screen did not render. Inspect adb logcat for AndroidRuntime and ReactNativeJS errors."
+

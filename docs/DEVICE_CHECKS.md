@@ -11,3 +11,7 @@ These suites require configured runtime services. The current session exercised 
 ## Native preview on Windows
 
 Choose x86_64 when dispatching the Android preview workflow for an Intel/AMD emulator. Choose arm64-v8a for a matching physical phone. Wait for Android to boot, download and extract the corresponding APK, then run scripts/show-android-preview.ps1 with -Apk, -Serial and -Adb. Pass -Screenshot to save an image from the guest display. The script checks the React Native shared library against the primary device architecture and checks the actual Android view hierarchy after launch.
+
+## Student demo
+
+Open the welcome screen and select Try the student demo, or tap Get started and enter student@scholarbridge.demo with the password BridgeDemo2026. The demo is available when the build has no Supabase configuration. It uses sample records and clears session changes when you exit.
