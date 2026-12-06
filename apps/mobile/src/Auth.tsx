@@ -1,9 +1,16 @@
 import { useState } from "react";
 import { Text } from "react-native";
+import { demoEmail, demoPassword } from "./Demo";
 import { db } from "./client";
 import { Action, Field, s } from "./ui";
 type Mode = "Sign in" | "Register" | "Forgot password" | "Verify recovery code";
-export default function Auth() {
+export default function Auth({
+	onDemo,
+	back,
+}: {
+	onDemo?: () => void;
+	back?: () => void;
+}) {
 	const [mode, setMode] = useState<Mode>("Sign in"),
 		[name, setName] = useState(""),
 		[email, setEmail] = useState(""),
@@ -13,7 +20,24 @@ export default function Auth() {
 		[message, setMessage] = useState(""),
 		[busy, setBusy] = useState(false);
 	async function submit() {
-		if (!db || busy) return;
+		if (busy) return;
+		if (
+			mode === "Sign in" &&
+			onDemo &&
+			email.trim().toLowerCase() === demoEmail &&
+			pass === demoPassword
+		) {
+			onDemo();
+			return;
+		}
+		if (!db) {
+			setMessage(
+				mode === "Sign in"
+					? "Check the demo email and password."
+					: "Account registration and recovery need a connected backend.",
+			);
+			return;
+		}
 		setBusy(true);
 		setMessage("");
 		try {
@@ -59,6 +83,11 @@ export default function Auth() {
 	}
 	return (
 		<>
+			{back && (
+				<Text accessibilityRole="button" style={s.brand} onPress={back}>
+					‹ Welcome
+				</Text>
+			)}
 			<Text style={s.title}>{mode}</Text>
 			{mode === "Register" && (
 				<>
@@ -80,14 +109,19 @@ export default function Auth() {
 					change={setCode}
 				/>
 			)}
-			<Text accessibilityLiveRegion="polite">{message || (!db ? "Preview mode · Connect Supabase to enable account access." : "")}</Text>
+			<Text accessibilityLiveRegion="polite">
+				{message ||
+					(!db
+						? "Demo build. Use the demo account or return to the welcome screen to enter directly."
+						: "")}
+			</Text>
 			<Action
 				label={busy ? "Please wait…" : mode}
 				onPress={submit}
-				disabled={busy || !db}
+				disabled={busy}
 			/>
 			{(["Sign in", "Register", "Forgot password"] as const)
-				.filter((m) => m !== mode)
+				.filter((m) => m !== mode && (db || m === "Sign in"))
 				.map((m) => (
 					<Text
 						accessibilityRole="button"
@@ -104,4 +138,3 @@ export default function Auth() {
 		</>
 	);
 }
-
