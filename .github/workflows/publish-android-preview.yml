@@ -1,0 +1,53 @@
+name: Publish Android preview release
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Successful arm64 Android preview workflow run ID
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN_ID: ${{ inputs.build_run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify artifact and publish a preview release
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_RUN_ID" =~ ^[0-9]+$ ]]
+          run="$(gh run view "$BUILD_RUN_ID" --json workflowName,conclusion,headSha)"
+          jq -e '.workflowName == "Android preview APK" and .conclusion == "success"' <<<"$run" >/dev/null
+          sha="$(jq -er '.headSha | select(test("^[a-f0-9]{40}$"))' <<<"$run")"
+
+          out="$(mktemp -d)"
+          gh run download "$BUILD_RUN_ID" --name ScholarBridge-Android-arm64-v8a-preview --dir "$out"
+          apk="$out/app-release.apk"
+          sdk_tools="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          test -n "$sdk_tools"
+          "$sdk_tools" verify "$apk"
+          unzip -t "$apk" 'lib/arm64-v8a/libreactnative.so'
+          badging="$("${sdk_tools%/*}/aapt" dump badging "$apk")"
+          version="$(sed -n "s/^package: name='pk.edu.muet.scholarbridge'.*versionName='\([^']*\)'.*/\1/p" <<<"$badging")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          filename="ScholarBridge-$version-Android-arm64.apk"
+          mv "$apk" "$out/$filename"
+          (cd "$out" && sha256sum "$filename" > SHA256SUMS.txt)
+
+          cat > "$out/release-notes.md" <<'EOF'
+          Download the APK under **Assets** and open it on an arm64 Android phone.
+
+          Use **Try the student demo** to explore ScholarBridge. Account registration and evidence uploads require a configured backend.
+
+          This preview uses a development signing key.
+          EOF
+
+          gh release create "v$version-preview" "$out/$filename" "$out/SHA256SUMS.txt" \
+            --target "$sha" --prerelease --latest=false \
+            --title "ScholarBridge $version Android preview" --notes-file "$out/release-notes.md"
