@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AppState, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 import type { Session } from "@supabase/supabase-js";
 import Auth from "../src/Auth";
 import Academic from "../src/Academic";
@@ -182,12 +183,25 @@ export default function Home() {
 			listener.remove();
 		};
 	}, []);
+	const showWelcome =
+		entry === "welcome" && !session && (!db || session === null);
 	return (
-		<SafeAreaView style={{ flex: 1, backgroundColor: color.canvas }}>
+		<SafeAreaView
+			style={{
+				flex: 1,
+				backgroundColor: showWelcome ? color.navy : color.canvas,
+			}}
+		>
+			<StatusBar style={showWelcome ? "light" : "dark"} />
 			{session && !recover ? (
 				<Member key={session.user.id} session={session} />
 			) : entry === "demo" && !db ? (
 				<Demo exit={() => setEntry("welcome")} />
+			) : showWelcome ? (
+				<Welcome
+					signIn={() => setEntry("auth")}
+					demo={!db ? () => setEntry("demo") : undefined}
+				/>
 			) : (
 				<ScrollView
 					contentContainerStyle={s.page}
@@ -222,12 +236,7 @@ export default function Home() {
 							back={() => setEntry("welcome")}
 							onDemo={!db ? () => setEntry("demo") : undefined}
 						/>
-					) : (
-						<Welcome
-							signIn={() => setEntry("auth")}
-							demo={!db ? () => setEntry("demo") : undefined}
-						/>
-					)}
+					) : null}
 				</ScrollView>
 			)}
 		</SafeAreaView>
