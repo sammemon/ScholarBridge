@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Text } from "react-native";
+import { Pressable, Text, View } from "react-native";
+import type { AccountEntry } from "./AccountChoice";
 import { demoEmail, demoPassword } from "./Demo";
+import OnboardingForm, { type OnboardingRole } from "./OnboardingForm";
 import { db } from "./client";
 import { Card, Heading, t } from "./Shell";
 import { Action, Field, s } from "./ui";
@@ -8,18 +10,21 @@ type Mode = "Sign in" | "Register" | "Forgot password" | "Verify recovery code";
 export default function Auth({
 	onDemo,
 	back,
+	initialMode = "Sign in",
 }: {
 	onDemo?: () => void;
 	back?: () => void;
+	initialMode?: AccountEntry;
 }) {
-	const [mode, setMode] = useState<Mode>("Sign in"),
+	const [mode, setMode] = useState<Mode>(initialMode),
 		[name, setName] = useState(""),
 		[email, setEmail] = useState(""),
 		[pass, setPass] = useState(""),
 		[code, setCode] = useState(""),
-		[mentor, setMentor] = useState(false),
+		[role, setRole] = useState<OnboardingRole>("student"),
 		[message, setMessage] = useState(""),
 		[busy, setBusy] = useState(false);
+	const [preview, setPreview] = useState(false);
 	async function submit() {
 		if (busy) return;
 		if (
@@ -44,18 +49,23 @@ export default function Auth({
 		try {
 			if (mode === "Register") {
 				if (!name.trim()) throw new Error("Enter your full name.");
+				if (pass.length < 8)
+					throw new Error("Use at least 8 characters for your password.");
 				const { error } = await db.auth.signUp({
 					email: email.trim(),
 					password: pass,
 					options: {
 						data: {
 							full_name: name.trim(),
-							role: mentor ? "mentor" : "student",
+							role,
+							guided_onboarding: true,
 						},
 					},
 				});
 				if (error) throw error;
-				setMessage("Check your email to confirm your account, then sign in.");
+				setMessage(
+					"Confirm your email, then sign in to complete your profile and submit proof.",
+				);
 				setPass("");
 				setMode("Sign in");
 			} else if (mode === "Sign in") {
@@ -82,6 +92,17 @@ export default function Auth({
 			setBusy(false);
 		}
 	}
+	if (preview)
+		return (
+			<>
+				<Action
+					label="Back to account options"
+					tone="light"
+					onPress={() => setPreview(false)}
+				/>
+				<OnboardingForm key={role} role={role} preview />
+			</>
+		);
 	return (
 		<>
 			{back && (
@@ -90,48 +111,89 @@ export default function Auth({
 				</Text>
 			)}
 			<Heading
-				title={mode}
+				title={mode === "Register" ? "Create an account" : mode}
 				summary={
-					mode === "Sign in" ? "Open your scholarship workspace." : undefined
+					mode === "Sign in"
+						? "Open your scholarship workspace."
+						: mode === "Register"
+							? "Choose a role, confirm your email, then complete your profile and verification."
+							: undefined
 				}
 			/>
 			<Card>
 				{mode === "Register" && (
 					<>
-						<Field label="Full name" value={name} change={setName} />
+						<Text style={t.rowTitle}>Account type</Text>
+						<View style={t.row}>
+							{(["student", "mentor"] as const).map((option) => (
+								<Pressable
+									key={option}
+									accessibilityRole="button"
+									accessibilityState={{ selected: role === option }}
+									onPress={() => setRole(option)}
+									style={[t.chip, role === option && t.selected]}
+								>
+									<Text style={t.tabLabel}>
+										{option === "student" ? "Student" : "Mentor"}
+									</Text>
+								</Pressable>
+							))}
+						</View>
+						<Text style={t.body}>
+							Use a university or personal email you can access. You’ll verify
+							your academic or scholarship status separately.
+						</Text>
+						{!db && (
+							<Action
+								label="Preview the onboarding form"
+								tone="light"
+								onPress={() => setPreview(true)}
+							/>
+						)}
+						{db && <Field label="Full name" value={name} change={setName} />}
+					</>
+				)}
+				{(db || mode !== "Register") && (
+					<>
+						<Field label="Email address" value={email} change={setEmail} />
+						{(mode === "Register" || mode === "Sign in") && (
+							<Field label="Password" value={pass} change={setPass} secret />
+						)}
+						{mode === "Verify recovery code" && (
+							<Field
+								label="Code from your recovery email"
+								value={code}
+								change={setCode}
+							/>
+						)}
+						<Text style={t.body} accessibilityLiveRegion="polite">
+							{message ||
+								(!db
+									? "Demo build. Use the demo account or return to the welcome screen to enter directly."
+									: "")}
+						</Text>
 						<Action
 							label={
-								mentor ? "Account type · Mentor" : "Account type · Student"
+								busy
+									? "Please wait…"
+									: mode === "Register"
+										? "Create account"
+										: mode
 							}
-							onPress={() => setMentor(!mentor)}
+							onPress={submit}
+							disabled={busy}
 						/>
 					</>
 				)}
-				<Field label="Email address" value={email} change={setEmail} />
-				{(mode === "Register" || mode === "Sign in") && (
-					<Field label="Password" value={pass} change={setPass} secret />
+				{!db && mode === "Register" && (
+					<Text style={t.body}>
+						Live registration will be available when ScholarBridge’s backend is
+						connected.
+					</Text>
 				)}
-				{mode === "Verify recovery code" && (
-					<Field
-						label="Code from your recovery email"
-						value={code}
-						change={setCode}
-					/>
-				)}
-				<Text style={t.body} accessibilityLiveRegion="polite">
-					{message ||
-						(!db
-							? "Demo build. Use the demo account or return to the welcome screen to enter directly."
-							: "")}
-				</Text>
-				<Action
-					label={busy ? "Please wait…" : mode}
-					onPress={submit}
-					disabled={busy}
-				/>
 			</Card>
 			{(["Sign in", "Register", "Forgot password"] as const)
-				.filter((m) => m !== mode && (db || m === "Sign in"))
+				.filter((m) => m !== mode && (db || m !== "Forgot password"))
 				.map((m) => (
 					<Text
 						accessibilityRole="button"

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient, type Session } from "@supabase/supabase-js";
 import Operations from "./Operations";
+import StudentEvidence from "./StudentEvidence";
 import "./style.css";
 const url = import.meta.env.VITE_SUPABASE_URL,
 	key = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -13,6 +14,7 @@ type Application = {
 	evidence_path: string;
 	status: string;
 	reason: string | null;
+	onboarding_details?: Record<string, string>;
 };
 function Review({ session }: { session: Session }) {
 	const [rows, setRows] = useState<Application[]>([]),
@@ -85,6 +87,7 @@ function Review({ session }: { session: Session }) {
 			{name && (
 				<>
 					<Operations db={db!} />
+					<StudentEvidence db={db!} />
 					<button type="button" onClick={() => setRevision((v) => v + 1)}>
 						Refresh cases
 					</button>
@@ -96,6 +99,19 @@ function Review({ session }: { session: Session }) {
 					<small>{r.status.replaceAll("_", " ")}</small>
 					<h2>{r.scholarship}</h2>
 					<p>{r.biography}</p>
+					{!!r.onboarding_details &&
+						Object.keys(r.onboarding_details).length > 0 && (
+							<dl>
+								{Object.entries(r.onboarding_details)
+									.filter(([label]) => label !== "Professional biography")
+									.map(([label, value]) => (
+										<React.Fragment key={label}>
+											<dt>{label}</dt>
+											<dd>{value}</dd>
+										</React.Fragment>
+									))}
+							</dl>
+						)}
 					<p>{r.reason}</p>
 					<button
 						type="button"

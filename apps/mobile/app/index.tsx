@@ -4,11 +4,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import type { Session } from "@supabase/supabase-js";
 import Auth from "../src/Auth";
+import AccountChoice, { type AccountEntry } from "../src/AccountChoice";
 import Academic from "../src/Academic";
 import AssistantPanel from "../src/AssistantPanel";
 import Explore from "../src/Explore";
 import Workspace from "../src/Workspace";
 import Demo from "../src/Demo";
+import GuidedRegistration, {
+	readOnboardingReview,
+} from "../src/GuidedRegistration";
 import Welcome from "../src/Welcome";
 import { Card, Heading, Shell, type Tab, t } from "../src/Shell";
 import { color } from "../src/palette";
@@ -18,6 +22,7 @@ import { api, db } from "../src/client";
 import { Action, Field, s } from "../src/ui";
 function Member({ session }: { session: Session }) {
 	const [tab, setTab] = useState<Tab>("Home");
+	const [onboarding, setOnboarding] = useState(false);
 	const [section, setSection] = useState("Scholarships");
 	const [profile, setProfile] = useState<{
 			full_name: string;
@@ -39,6 +44,25 @@ function Member({ session }: { session: Session }) {
 		};
 	}, [session.access_token, retry]);
 	const role = profile?.role;
+	const guided = session.user.user_metadata?.guided_onboarding === true;
+	useEffect(() => {
+		if (!guided || (role !== "student" && role !== "mentor")) return;
+		let active = true;
+		readOnboardingReview(role, session.user.id).then(
+			(review) => {
+				if (active && !review) setOnboarding(true);
+			},
+			() => {
+				if (active)
+					setMessage(
+						"Verification is temporarily unavailable. You can retry from Profile.",
+					);
+			},
+		);
+		return () => {
+			active = false;
+		};
+	}, [guided, role, session.user.id]);
 	const choices =
 		role === "student"
 			? ["Scholarships", "Mentorship", "Explore"]
@@ -49,6 +73,28 @@ function Member({ session }: { session: Session }) {
 	function open(target: Tab, detail?: string) {
 		if (detail) setSection(detail);
 		setTab(target);
+	}
+	if (onboarding && (role === "student" || role === "mentor")) {
+		return (
+			<ScrollView
+				contentContainerStyle={s.page}
+				keyboardShouldPersistTaps="handled"
+			>
+				<GuidedRegistration
+					role={role}
+					userId={session.user.id}
+					token={session.access_token}
+					done={() => {
+						setOnboarding(false);
+						open("Home");
+					}}
+					back={() => {
+						setOnboarding(false);
+						open("Profile");
+					}}
+				/>
+			</ScrollView>
+		);
 	}
 	return (
 		<Shell tab={tab} change={setTab}>
@@ -130,6 +176,13 @@ function Member({ session }: { session: Session }) {
 					{tab === "Profile" && (
 						<>
 							<Heading title={profile.full_name} />
+							{(role === "student" || role === "mentor") && (
+								<Action
+									label="Profile and verification"
+									tone="light"
+									onPress={() => setOnboarding(true)}
+								/>
+							)}
 							{role === "student" ? (
 								<Academic token={session.access_token} />
 							) : role === "mentor" ? (
@@ -160,6 +213,8 @@ function Member({ session }: { session: Session }) {
 }
 export default function Home() {
 	const [entry, setEntry] = useState<"welcome" | "auth" | "demo">("welcome");
+	const [choiceOpen, setChoiceOpen] = useState(false);
+	const [authEntry, setAuthEntry] = useState<AccountEntry>("Sign in");
 	const [session, setSession] = useState<Session | null | undefined>(),
 		[recover, setRecover] = useState(false),
 		[password, setPassword] = useState(""),
@@ -198,10 +253,21 @@ export default function Home() {
 			) : entry === "demo" && !db ? (
 				<Demo exit={() => setEntry("welcome")} />
 			) : showWelcome ? (
-				<Welcome
-					signIn={() => setEntry("auth")}
-					demo={!db ? () => setEntry("demo") : undefined}
-				/>
+				<>
+					<Welcome
+						signIn={() => setChoiceOpen(true)}
+						demo={!db ? () => setEntry("demo") : undefined}
+					/>
+					<AccountChoice
+						open={choiceOpen}
+						close={() => setChoiceOpen(false)}
+						choose={(mode) => {
+							setAuthEntry(mode);
+							setChoiceOpen(false);
+							setEntry("auth");
+						}}
+					/>
+				</>
 			) : (
 				<ScrollView
 					contentContainerStyle={s.page}
@@ -233,6 +299,7 @@ export default function Home() {
 						</>
 					) : entry === "auth" ? (
 						<Auth
+							initialMode={authEntry}
 							back={() => setEntry("welcome")}
 							onDemo={!db ? () => setEntry("demo") : undefined}
 						/>

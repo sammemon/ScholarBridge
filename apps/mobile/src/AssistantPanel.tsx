@@ -1,6 +1,6 @@
 import { Card, IconTile, t } from "./Shell";
 import { useState } from "react";
-import { Text, Linking, View } from "react-native";
+import { Text, Linking, View, Switch } from "react-native";
 import { db } from "./client";
 import { Action, Field, s } from "./ui";
 type Reply = {
@@ -21,6 +21,7 @@ export default function AssistantPanel({
 		[reply, setReply] = useState<Reply | null>(null),
 		[message, setMessage] = useState(""),
 		[busy, setBusy] = useState(false);
+	const [useProfile, setUseProfile] = useState(false);
 	async function ask() {
 		setBusy(true);
 		setMessage("");
@@ -34,7 +35,11 @@ export default function AssistantPanel({
 						Authorization: "Bearer " + token,
 						"Content-Type": "application/json",
 					},
-					body: JSON.stringify({ question, consent: true }),
+					body: JSON.stringify({
+						question,
+						consent: true,
+						useAcademicProfile: role === "student" && useProfile,
+					}),
 				},
 			);
 			const data = await response.json();
@@ -64,6 +69,32 @@ export default function AssistantPanel({
 				configured AI provider. Keep private documents and personal identifiers
 				out of your question.
 			</Text>
+			{role === "student" && (
+				<View style={{ gap: 4 }}>
+					<View
+						style={{
+							flexDirection: "row",
+							alignItems: "center",
+							justifyContent: "space-between",
+							gap: 8,
+						}}
+					>
+						<Text style={[t.rowTitle, { flex: 1 }]}>
+							Include my scholarship profile
+						</Text>
+						<Switch
+							accessibilityLabel="Include my scholarship profile"
+							value={useProfile}
+							onValueChange={setUseProfile}
+						/>
+					</View>
+					<Text style={t.body}>
+						If enabled, the AI provider receives selected education, grades,
+						target scholarships and application history. Private evidence and
+						your email address stay out of the request.
+					</Text>
+				</View>
+			)}
 			<Action
 				label="Send to AI provider"
 				disabled={busy || !question.trim()}

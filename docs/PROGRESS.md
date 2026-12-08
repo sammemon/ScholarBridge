@@ -61,3 +61,11 @@ A manual distribution workflow requires live HTTPS endpoints and organization-ow
 ## Full-height welcome screen
 
 Version 0.2.1 uses its own viewport-filling, scrollable layout. The welcome theme extends through the system safe areas, with the intro centered between the wordmark and bottom actions. The compact view can scroll vertically. Mobile type checking passed. The welcome was visually inspected at 360 × 800 and 320 × 520. GitHub CI run 48026867688 passed, and the Android preview is tracked in run 48026869544.
+
+## Guided account setup
+
+Get started opens account choices. A new member confirms a university or personal email through Supabase Auth and signs in to complete student or mentor onboarding. The offline preview shows the questionnaire without creating accounts or accepting files. Students save academic and scholarship goals. Mentors complete an award, location, education and activity profile.
+
+The guided_onboarding migration adds private student evidence, reviewer decisions and mentor onboarding details. A reviewer verifies enrolment or scholarship evidence separately from control of the email address. Student Navigator calls can opt in to selected self-reported application and education context. They never access evidence files, paths or account email addresses. Hosted registration and real reviewer flows remain pending a configured ScholarBridge project.
+
+Mobile, API and admin type checking passed locally.
