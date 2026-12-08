@@ -49,3 +49,11 @@ The native welcome now introduces the scholarship journey before the account for
 Mobile type checking passed. Source commit 647a6c2 was pushed and Android workflow 47637760434 was dispatched for x86_64.
 
 A browser smoke check of the shared React Native screen logic confirmed invalid and valid demo credentials, direct demo entry, saving a programme, and checklist progress. Android package and emulator verification are tracked separately.
+
+## Native redesign and release preparation
+
+The modern theme, accessible tab icons, welcome and demo dashboard are on commit 9182ff3. The same design now covers the signed-in student and mentor workspaces, live scholarship catalogue, task checklist, community, academic profile and Navigator in db62843. Version 0.2.0 adds an identifiable Android package version. Commit 7d40148 adds the launcher icon and Android adaptive icon.
+
+Mobile type checking passed. The shared UI smoke check at a 360-pixel viewport passed demo sign-in, saving a scholarship, navigating tabs and completing a task. GitHub CI passed on db62843. Android APK output for 9182ff3 built successfully. Device installation and live service verification are separate checks.
+
+A manual distribution workflow requires live HTTPS endpoints and organization-owned signing credentials. Its missing-configuration guard rejected an unconfigured local run. The connected Supabase account lists only the inactive Trace project, so a dedicated ScholarBridge project and live API are still pending.
