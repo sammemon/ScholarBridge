@@ -1,5 +1,15 @@
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { Heading, MenuRow, t } from "./Shell";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import {
+	Animated,
+	Modal,
+	Pressable,
+	ScrollView,
+	StyleSheet,
+	Text,
+	View,
+} from "react-native";
+import { useEntrance } from "./EntryDesign";
+import { MenuRow, t } from "./Shell";
 import { color } from "./palette";
 
 export type AccountEntry = "Sign in" | "Register";
@@ -13,44 +23,91 @@ export default function AccountChoice({
 	close: () => void;
 	choose: (entry: AccountEntry) => void;
 }) {
+	const progress = useEntrance(open);
+	const scale = progress.interpolate({
+		inputRange: [0, 1],
+		outputRange: [0.965, 1],
+	});
+	const translateY = progress.interpolate({
+		inputRange: [0, 1],
+		outputRange: [9, 0],
+	});
 	return (
 		<Modal
 			visible={open}
 			transparent
-			animationType="slide"
+			animationType="none"
 			onRequestClose={close}
 		>
 			<View style={layout.overlay}>
-				<Pressable
-					accessibilityLabel="Dismiss account options"
-					style={StyleSheet.absoluteFill}
-					onPress={close}
-				/>
-				<View accessibilityViewIsModal style={layout.sheet}>
-					<Heading
-						title="Get started"
-						summary="Choose how you’d like to continue."
-					/>
-					<MenuRow
-						icon="log-in-outline"
-						title="Sign in"
-						detail="I already have a ScholarBridge account."
-						onPress={() => choose("Sign in")}
-					/>
-					<MenuRow
-						icon="person-add-outline"
-						title="Create an account"
-						detail="Join as a student or mentor."
-						onPress={() => choose("Register")}
-					/>
+				<Animated.View
+					style={[
+						StyleSheet.absoluteFill,
+						layout.backdrop,
+						{ opacity: progress },
+					]}
+				>
 					<Pressable
-						accessibilityRole="button"
+						accessible={false}
+						style={StyleSheet.absoluteFill}
 						onPress={close}
-						style={layout.close}
+					/>
+				</Animated.View>
+				<Animated.View
+					testID="account-choice-dialog"
+					accessibilityViewIsModal
+					style={[
+						layout.dialog,
+						{ opacity: progress, transform: [{ translateY }, { scale }] },
+					]}
+				>
+					<ScrollView
+						bounces={false}
+						contentContainerStyle={layout.content}
+						keyboardShouldPersistTaps="handled"
 					>
-						<Text style={t.link}>Cancel</Text>
-					</Pressable>
-				</View>
+						<View style={layout.top}>
+							<View style={layout.symbol}>
+								<Ionicons
+									name="school-outline"
+									size={24}
+									color={color.accent}
+								/>
+							</View>
+							<Pressable
+								accessibilityRole="button"
+								accessibilityLabel="Close account options"
+								onPress={close}
+								style={({ pressed }) => [
+									layout.close,
+									pressed && layout.closePressed,
+								]}
+							>
+								<Ionicons name="close" size={22} color={color.subtle} />
+							</Pressable>
+						</View>
+						<View style={{ gap: 5 }}>
+							<Text accessibilityRole="header" style={layout.title}>
+								Get started
+							</Text>
+							<Text style={t.body}>Choose how you’d like to continue.</Text>
+						</View>
+						<View style={layout.choices}>
+							<MenuRow
+								icon="log-in-outline"
+								title="Sign in"
+								detail="Continue with an existing account."
+								onPress={() => choose("Sign in")}
+							/>
+							<MenuRow
+								icon="person-add-outline"
+								title="Create an account"
+								detail="Join as a student or mentor."
+								onPress={() => choose("Register")}
+							/>
+						</View>
+					</ScrollView>
+				</Animated.View>
 			</View>
 		</Modal>
 	);
@@ -59,20 +116,52 @@ export default function AccountChoice({
 const layout = StyleSheet.create({
 	overlay: {
 		flex: 1,
-		backgroundColor: "#110D35A0",
-		justifyContent: "flex-end",
+		padding: 20,
+		alignItems: "center",
+		justifyContent: "center",
 	},
-	sheet: {
-		alignSelf: "center",
+	backdrop: { backgroundColor: "#110D35B0" },
+	dialog: {
 		width: "100%",
-		maxWidth: 540,
+		maxWidth: 456,
+		maxHeight: "96%",
+		borderRadius: 27,
 		backgroundColor: color.panel,
-		borderTopLeftRadius: 28,
-		borderTopRightRadius: 28,
-		paddingHorizontal: 20,
-		paddingTop: 23,
-		paddingBottom: 18,
-		gap: 13,
+		elevation: 16,
+		shadowColor: "#0A0629",
+		shadowOpacity: 0.24,
+		shadowRadius: 24,
+		shadowOffset: { width: 0, height: 14 },
 	},
-	close: { alignItems: "center", minHeight: 44, justifyContent: "center" },
+	content: { padding: 20, gap: 14 },
+	top: {
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "space-between",
+	},
+	symbol: {
+		width: 50,
+		height: 50,
+		borderRadius: 17,
+		alignItems: "center",
+		justifyContent: "center",
+		backgroundColor: color.lavender,
+	},
+	close: {
+		width: 44,
+		height: 44,
+		borderRadius: 22,
+		alignItems: "center",
+		justifyContent: "center",
+		backgroundColor: color.canvas,
+	},
+	closePressed: { backgroundColor: color.lavender },
+	title: {
+		color: color.ink,
+		fontSize: 30,
+		lineHeight: 36,
+		fontWeight: "800",
+		letterSpacing: -0.85,
+	},
+	choices: { gap: 9 },
 });

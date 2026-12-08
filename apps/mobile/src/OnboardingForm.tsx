@@ -1,6 +1,15 @@
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { Card, Heading, IconTile, t } from "./Shell";
+import {
+	Pressable,
+	StyleSheet,
+	Text,
+	View,
+	useWindowDimensions,
+} from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { EntryFrame, EntryHeading, Reveal, entry } from "./EntryDesign";
+import { color } from "./palette";
+import { IconTile, t } from "./Shell";
 import { Action, Field } from "./ui";
 
 export type OnboardingRole = "student" | "mentor";
@@ -121,6 +130,7 @@ export default function OnboardingForm({
 	preview = false,
 	initial,
 	evidenceName,
+	onStepChange,
 	pick,
 	submit,
 	busy = false,
@@ -130,12 +140,15 @@ export default function OnboardingForm({
 	preview?: boolean;
 	initial?: Answers;
 	evidenceName?: string;
+	onStepChange?: () => void;
 	pick?: () => void;
 	submit?: (answers: Answers) => void;
 	busy?: boolean;
 	error?: string;
 }) {
 	const [stage, setStage] = useState(0);
+	const { width } = useWindowDimensions();
+	const wide = width >= 730;
 	const [answers, setAnswers] = useState<Answers>(initial ?? {});
 	const [feedback, setFeedback] = useState("");
 	const steps = role === "student" ? studentStages : mentorStages;
@@ -166,6 +179,7 @@ export default function OnboardingForm({
 				return;
 			}
 			setStage(stage + 1);
+			onStepChange?.();
 			setFeedback("");
 		} else if (!preview) {
 			if (!evidenceName) {
@@ -183,120 +197,277 @@ export default function OnboardingForm({
 		}
 	}
 	return (
-		<>
-			<Heading
-				label={`STEP ${stage + 1} OF ${steps.length + 1} · ${role.toUpperCase()}`}
-				title={section?.title ?? "Verification evidence"}
-				summary={
-					section?.summary ??
-					"A reviewer checks that the evidence matches the information you entered."
-				}
-			/>
-			<Card>
-				{section ? (
-					section.questions.map((question) => {
-						const label =
-							question.label + (question.optional ? " (optional)" : "");
-						return (
-							<View key={question.label} style={{ gap: 5 }}>
-								{question.options ? (
-									<>
-										<Text style={t.rowTitle}>{label}</Text>
-										<View style={t.row}>
-											{question.options.map((option) => (
-												<Pressable
-													key={option}
-													accessibilityRole="button"
-													accessibilityState={{
-														selected: answers[question.label] === option,
-													}}
-													onPress={() => change(question.label, option)}
-													style={[
-														t.chip,
-														answers[question.label] === option && t.selected,
-													]}
-												>
-													<Text style={t.tabLabel}>{option}</Text>
-												</Pressable>
-											))}
-										</View>
-									</>
-								) : (
-									<Field
-										label={label}
-										value={answers[question.label] ?? ""}
-										change={(value) => change(question.label, value)}
-									/>
-								)}
-								{question.help && <Text style={t.body}>{question.help}</Text>}
-							</View>
-						);
-					})
-				) : (
-					<>
-						<IconTile icon="shield-checkmark-outline" />
-						<Text style={t.cardTitle}>
-							{role === "student"
-								? "Student or alumni status"
-								: "Scholarship award and current activities"}
-						</Text>
-						<Text style={t.body}>
-							Upload a {proof}. You can combine supporting pages into one PDF.
-							Cover unrelated information before sharing.
-						</Text>
-						<Text style={t.body}>
-							An email confirmation shows you control your email address. It
-							does not verify university attendance or a scholarship award.
-							Evidence goes to authorized reviewers only.
-						</Text>
-						{preview ? (
-							<Text style={t.body}>
-								Form preview only. No account or document is saved from this
-								build.
-							</Text>
-						) : (
-							<Action
-								tone="light"
-								label={
-									evidenceName
-										? `Change document · ${evidenceName}`
-										: "Choose PDF, JPG or PNG"
-								}
-								onPress={() => {
-									setFeedback("");
-									pick?.();
-								}}
-								disabled={busy}
+		<EntryFrame>
+			<View accessibilityLabel={`Step ${stage + 1} of 3`} style={form.progress}>
+				{[
+					"Education",
+					role === "student" ? "Scholarship goals" : "Experience",
+					"Evidence",
+				].map((label, index) => {
+					const current = stage === index,
+						complete = index < stage;
+					return (
+						<View key={label} style={form.progressItem}>
+							<View
+								style={[form.segment, (current || complete) && form.segmentOn]}
 							/>
+							<Text style={[form.stepLabel, current && form.stepOn]}>
+								{label}
+							</Text>
+						</View>
+					);
+				})}
+			</View>
+			<Reveal key={stage}>
+				<EntryHeading
+					icon={
+						!section
+							? "shield-checkmark-outline"
+							: stage === 0
+								? "school-outline"
+								: role === "student"
+									? "compass-outline"
+									: "ribbon-outline"
+					}
+					label={`${role === "student" ? "STUDENT" : "MENTOR"} · STEP ${stage + 1} OF 3`}
+					title={section?.title ?? "Verify your profile"}
+					summary={
+						section?.summary ??
+						"Provide one private document so an authorized reviewer can confirm your details."
+					}
+				/>
+				<View style={entry.surface}>
+					{section ? (
+						<View style={[form.questions, wide && form.grid]}>
+							{section.questions.map((question) => {
+								const label =
+									question.label + (question.optional ? " (optional)" : "");
+								const half =
+									wide &&
+									!question.options &&
+									question.label !== "Professional biography" &&
+									question.label !== "Current work or activities" &&
+									question.label !== "Previous application outcome";
+								return (
+									<View
+										key={question.label}
+										style={[form.question, half && form.half]}
+									>
+										{question.options ? (
+											<>
+												<Text style={form.label}>{label}</Text>
+												<View accessibilityRole="radiogroup" style={t.row}>
+													{question.options.map((option) => {
+														const selected = answers[question.label] === option;
+														return (
+															<Pressable
+																key={option}
+																accessibilityRole="radio"
+																accessibilityState={{ checked: selected }}
+																aria-checked={selected}
+																onPress={() => change(question.label, option)}
+																style={({ pressed }) => [
+																	form.option,
+																	selected && form.optionSelected,
+																	pressed && form.touched,
+																]}
+															>
+																<Ionicons
+																	name={
+																		selected
+																			? "checkmark-circle"
+																			: "ellipse-outline"
+																	}
+																	size={16}
+																	color={selected ? color.accent : color.subtle}
+																/>
+																<Text
+																	style={[
+																		form.optionText,
+																		selected && form.optionTextSelected,
+																	]}
+																>
+																	{option}
+																</Text>
+															</Pressable>
+														);
+													})}
+												</View>
+											</>
+										) : (
+											<Field
+												label={label}
+												value={answers[question.label] ?? ""}
+												change={(value) => change(question.label, value)}
+												multiline={
+													!half &&
+													[
+														"Professional biography",
+														"Current work or activities",
+														"Previous application outcome",
+													].includes(question.label)
+												}
+												maxLength={
+													question.label === "University" ||
+													question.label === "Scholarship received"
+														? 200
+														: 500
+												}
+											/>
+										)}
+										{question.help && (
+											<Text style={form.help}>{question.help}</Text>
+										)}
+									</View>
+								);
+							})}
+						</View>
+					) : (
+						<>
+							<View style={form.evidence}>
+								<IconTile icon="document-outline" />
+								<View style={{ flex: 1, gap: 5 }}>
+									<Text style={t.cardTitle}>
+										{role === "student"
+											? "Student or alumni status"
+											: "Scholarship and activity evidence"}
+									</Text>
+									<Text style={t.body}>
+										Upload a {proof}. You can combine pages into one PDF. Cover
+										unrelated information before sharing.
+									</Text>
+								</View>
+							</View>
+							<Text style={t.body}>
+								Email confirmation verifies your email address. Your university
+								or award evidence is reviewed separately and shared only with
+								authorized reviewers.
+							</Text>
+							{preview ? (
+								<Text style={form.help}>
+									Preview only. No account or document is saved from this build.
+								</Text>
+							) : (
+								<Action
+									tone="light"
+									label={
+										evidenceName
+											? `Change document · ${evidenceName}`
+											: "Choose PDF, JPG or PNG"
+									}
+									disabled={busy}
+									onPress={() => {
+										setFeedback("");
+										pick?.();
+									}}
+								/>
+							)}
+						</>
+					)}
+					{!!(feedback || error) && (
+						<Text accessibilityLiveRegion="polite" style={form.error}>
+							{feedback || error}
+						</Text>
+					)}
+					<View style={form.footer}>
+						{stage > 0 && (
+							<Pressable
+								accessibilityRole="button"
+								disabled={busy}
+								onPress={() => {
+									setStage(stage - 1);
+									setFeedback("");
+									onStepChange?.();
+								}}
+								style={form.previous}
+							>
+								<Ionicons name="arrow-back" size={16} color={color.accent} />
+								<Text style={t.link}>Previous step</Text>
+							</Pressable>
 						)}
-					</>
-				)}
-				{!!(feedback || error) && (
-					<Text accessibilityLiveRegion="polite" style={t.body}>
-						{feedback || error}
-					</Text>
-				)}
-				{(section || !preview) && (
-					<Action
-						label={
-							section ? "Continue" : busy ? "Submitting…" : "Submit for review"
-						}
-						onPress={advance}
-						disabled={busy}
-					/>
-				)}
-				{stage > 0 && (
-					<Action
-						tone="light"
-						label="Previous step"
-						disabled={busy}
-						onPress={() => {
-							setStage(stage - 1);
-							setFeedback("");
-						}}
-					/>
-				)}
-			</Card>
-		</>
+						{(section || !preview) && (
+							<View style={{ flexGrow: 1 }}>
+								<Action
+									label={
+										section
+											? "Continue"
+											: busy
+												? "Submitting…"
+												: "Submit for review"
+									}
+									onPress={advance}
+									disabled={busy}
+								/>
+							</View>
+						)}
+					</View>
+				</View>
+			</Reveal>
+		</EntryFrame>
 	);
 }
+
+const form = StyleSheet.create({
+	progress: { flexDirection: "row", gap: 8 },
+	progressItem: { flex: 1, gap: 5 },
+	segment: { height: 4, borderRadius: 4, backgroundColor: "#E1DDF1" },
+	segmentOn: { backgroundColor: color.accent },
+	stepLabel: { fontSize: 11, fontWeight: "600", color: color.subtle },
+	stepOn: { fontWeight: "800", color: color.accent },
+	questions: { gap: 17 },
+	grid: {
+		flexDirection: "row",
+		flexWrap: "wrap",
+		justifyContent: "space-between",
+		rowGap: 18,
+		columnGap: 12,
+	},
+	question: { width: "100%", gap: 6 },
+	half: { width: "48%" },
+	label: { fontSize: 14, fontWeight: "700", color: color.ink },
+	option: {
+		minHeight: 43,
+		paddingHorizontal: 10,
+		paddingVertical: 7,
+		borderWidth: 1,
+		borderColor: color.line,
+		borderRadius: 13,
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 5,
+	},
+	optionSelected: { backgroundColor: "#F5F2FF", borderColor: "#8878E2" },
+	touched: { backgroundColor: color.lavender },
+	optionText: { fontSize: 12, fontWeight: "700", color: color.subtle },
+	optionTextSelected: { color: color.accent },
+	help: { fontSize: 12, lineHeight: 18, color: color.subtle },
+	evidence: {
+		flexDirection: "row",
+		gap: 11,
+		alignItems: "flex-start",
+		padding: 13,
+		borderRadius: 16,
+		backgroundColor: "#F5F2FF",
+	},
+	error: {
+		color: "#9C254B",
+		backgroundColor: "#FFF1F5",
+		padding: 10,
+		borderRadius: 10,
+		fontSize: 13,
+		lineHeight: 18,
+	},
+	footer: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 13,
+		flexWrap: "wrap",
+	},
+	previous: {
+		minHeight: 44,
+		alignItems: "center",
+		flexDirection: "row",
+		gap: 6,
+		paddingHorizontal: 6,
+	},
+});

@@ -1,20 +1,30 @@
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import type { AccountEntry } from "./AccountChoice";
 import { demoEmail, demoPassword } from "./Demo";
 import OnboardingForm, { type OnboardingRole } from "./OnboardingForm";
 import { db } from "./client";
-import { Card, Heading, t } from "./Shell";
-import { Action, Field, s } from "./ui";
+import {
+	EntryBack,
+	EntryFrame,
+	EntryHeading,
+	Reveal,
+	RolePicker,
+	entry,
+} from "./EntryDesign";
+import { t } from "./Shell";
+import { Action, Field } from "./ui";
 type Mode = "Sign in" | "Register" | "Forgot password" | "Verify recovery code";
 export default function Auth({
 	onDemo,
 	back,
 	initialMode = "Sign in",
+	onStepChange,
 }: {
 	onDemo?: () => void;
 	back?: () => void;
 	initialMode?: AccountEntry;
+	onStepChange?: () => void;
 }) {
 	const [mode, setMode] = useState<Mode>(initialMode),
 		[name, setName] = useState(""),
@@ -94,119 +104,131 @@ export default function Auth({
 	}
 	if (preview)
 		return (
-			<>
-				<Action
-					label="Back to account options"
-					tone="light"
-					onPress={() => setPreview(false)}
+			<EntryFrame>
+				<EntryBack
+					label="Back to sign-up"
+					onPress={() => {
+						setPreview(false);
+						onStepChange?.();
+					}}
 				/>
-				<OnboardingForm key={role} role={role} preview />
-			</>
+				<OnboardingForm
+					key={role}
+					role={role}
+					preview
+					onStepChange={onStepChange}
+				/>
+			</EntryFrame>
 		);
+	const register = mode === "Register";
+	const showCredentials = db || !register;
+	const title = register ? "Create an account" : mode;
+	const summary = register
+		? "Select a role to start your ScholarBridge application."
+		: mode === "Sign in"
+			? "Continue to your scholarship workspace."
+			: "Enter your account details to regain access.";
 	return (
-		<>
-			{back && (
-				<Text accessibilityRole="button" style={s.brand} onPress={back}>
-					‹ Welcome
-				</Text>
-			)}
-			<Heading
-				title={mode === "Register" ? "Create an account" : mode}
-				summary={
-					mode === "Sign in"
-						? "Open your scholarship workspace."
-						: mode === "Register"
-							? "Choose a role, confirm your email, then complete your profile and verification."
-							: undefined
-				}
-			/>
-			<Card>
-				{mode === "Register" && (
-					<>
-						<Text style={t.rowTitle}>Account type</Text>
-						<View style={t.row}>
-							{(["student", "mentor"] as const).map((option) => (
-								<Pressable
+		<EntryFrame>
+			{back && <EntryBack label="Welcome" onPress={back} />}
+			<Reveal key={mode}>
+				<EntryHeading
+					icon={
+						register
+							? "person-add-outline"
+							: mode === "Sign in"
+								? "log-in-outline"
+								: "lock-open-outline"
+					}
+					label={register ? "ACCOUNT SETUP" : "SCHOLARBRIDGE ACCOUNT"}
+					title={title}
+					summary={summary}
+				/>
+				<View style={entry.surface}>
+					{register && (
+						<>
+							<View style={{ gap: 3 }}>
+								<Text style={t.cardTitle}>How will you use ScholarBridge?</Text>
+								<Text style={t.body}>
+									Choose the role that fits how you want to use the app.
+								</Text>
+							</View>
+							<RolePicker value={role} change={setRole} />
+							{db && <Field label="Full name" value={name} change={setName} />}
+							{!db && (
+								<>
+									<Text style={t.body}>
+										Preview the questions for this role. Live account creation
+										needs the connected backend.
+									</Text>
+									<Action
+										label="Preview the onboarding form"
+										onPress={() => {
+											setPreview(true);
+											onStepChange?.();
+										}}
+									/>
+								</>
+							)}
+						</>
+					)}
+					{showCredentials && (
+						<>
+							{register && (
+								<Text style={t.body}>
+									Use a university or personal email you can access. You’ll
+									review your profile and submit evidence after confirming it.
+								</Text>
+							)}
+							<Field label="Email address" value={email} change={setEmail} />
+							{(register || mode === "Sign in") && (
+								<Field label="Password" value={pass} change={setPass} secret />
+							)}
+							{mode === "Verify recovery code" && (
+								<Field
+									label="Code from your recovery email"
+									value={code}
+									change={setCode}
+								/>
+							)}
+							{(message || (!db && mode === "Sign in")) && (
+								<Text style={t.body} accessibilityLiveRegion="polite">
+									{message ||
+										"Use the demo credentials to open the sample student workspace."}
+								</Text>
+							)}
+							<Action
+								label={
+									busy ? "Please wait…" : register ? "Create account" : mode
+								}
+								onPress={submit}
+								disabled={busy}
+							/>
+						</>
+					)}
+					<View style={t.row}>
+						{(["Sign in", "Register", "Forgot password"] as const)
+							.filter(
+								(option) =>
+									option !== mode && (db || option !== "Forgot password"),
+							)
+							.map((option) => (
+								<Text
 									key={option}
 									accessibilityRole="button"
-									accessibilityState={{ selected: role === option }}
-									onPress={() => setRole(option)}
-									style={[t.chip, role === option && t.selected]}
+									style={t.link}
+									onPress={() => {
+										setMode(option);
+										setMessage("");
+										onStepChange?.();
+									}}
 								>
-									<Text style={t.tabLabel}>
-										{option === "student" ? "Student" : "Mentor"}
-									</Text>
-								</Pressable>
+									{option === "Register" ? "Create an account" : option}
+								</Text>
 							))}
-						</View>
-						<Text style={t.body}>
-							Use a university or personal email you can access. You’ll verify
-							your academic or scholarship status separately.
-						</Text>
-						{!db && (
-							<Action
-								label="Preview the onboarding form"
-								tone="light"
-								onPress={() => setPreview(true)}
-							/>
-						)}
-						{db && <Field label="Full name" value={name} change={setName} />}
-					</>
-				)}
-				{(db || mode !== "Register") && (
-					<>
-						<Field label="Email address" value={email} change={setEmail} />
-						{(mode === "Register" || mode === "Sign in") && (
-							<Field label="Password" value={pass} change={setPass} secret />
-						)}
-						{mode === "Verify recovery code" && (
-							<Field
-								label="Code from your recovery email"
-								value={code}
-								change={setCode}
-							/>
-						)}
-						<Text style={t.body} accessibilityLiveRegion="polite">
-							{message ||
-								(!db
-									? "Demo build. Use the demo account or return to the welcome screen to enter directly."
-									: "")}
-						</Text>
-						<Action
-							label={
-								busy
-									? "Please wait…"
-									: mode === "Register"
-										? "Create account"
-										: mode
-							}
-							onPress={submit}
-							disabled={busy}
-						/>
-					</>
-				)}
-				{!db && mode === "Register" && (
-					<Text style={t.body}>
-						Live registration will be available when ScholarBridge’s backend is
-						connected.
-					</Text>
-				)}
-			</Card>
-			{(["Sign in", "Register", "Forgot password"] as const)
-				.filter((m) => m !== mode && (db || m !== "Forgot password"))
-				.map((m) => (
-					<Text
-						accessibilityRole="button"
-						key={m}
-						style={s.brand}
-						onPress={() => {
-							setMode(m);
-							setMessage("");
-						}}
-					>
-						{m}
-					</Text>
-				))}
-		</>
+					</View>
+				</View>
+			</Reveal>
+		</EntryFrame>
 	);
 }

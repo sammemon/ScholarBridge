@@ -51,12 +51,14 @@ export default function GuidedRegistration({
 	token,
 	done,
 	back,
+	onStepChange,
 }: {
 	role: OnboardingRole;
 	userId: string;
 	token: string;
 	done: () => void;
 	back: () => void;
+	onStepChange?: () => void;
 }) {
 	const [review, setReview] = useState<Review | null>();
 	const [initial, setInitial] = useState<Answers>();
@@ -162,15 +164,13 @@ export default function GuidedRegistration({
 						})
 					: review?.status === "additional_information"
 						? await db.rpc("resubmit_evidence", { new_path: path })
-						: await db
-								.from("mentor_applications")
-								.insert({
-									user_id: userId,
-									biography: answers["Professional biography"],
-									scholarship: answers["Scholarship received"],
-									onboarding_details: answers,
-									evidence_path: path,
-								});
+						: await db.from("mentor_applications").insert({
+								user_id: userId,
+								biography: answers["Professional biography"],
+								scholarship: answers["Scholarship received"],
+								onboarding_details: answers,
+								evidence_path: path,
+							});
 			if (result.error) throw result.error;
 			setFile(undefined);
 			setReview({ status: "submitted" });
@@ -251,6 +251,7 @@ export default function GuidedRegistration({
 						</Card>
 					) : (
 						<OnboardingForm
+							onStepChange={onStepChange}
 							role={role}
 							initial={initial}
 							evidenceName={file?.name}

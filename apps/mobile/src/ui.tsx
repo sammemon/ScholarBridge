@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Pressable, Text, TextInput, StyleSheet, View } from "react-native";
 import { color } from "./palette";
 export function Action({
@@ -33,12 +34,17 @@ export function Field({
 	value,
 	change,
 	secret = false,
+	multiline = false,
+	maxLength,
 }: {
 	label: string;
 	value: string;
 	change: (v: string) => void;
 	secret?: boolean;
+	multiline?: boolean;
+	maxLength?: number;
 }) {
+	const [focused, setFocused] = useState(false);
 	return (
 		<View>
 			<Text style={s.label}>{label}</Text>
@@ -48,8 +54,12 @@ export function Field({
 				autoCapitalize="none"
 				keyboardType={label === "Email address" ? "email-address" : "default"}
 				onChangeText={change}
+				onFocus={() => setFocused(true)}
+				onBlur={() => setFocused(false)}
 				secureTextEntry={secret}
-				style={s.field}
+				multiline={multiline}
+				maxLength={maxLength}
+				style={[s.field, multiline && s.multiline, focused && s.focused]}
 			/>
 		</View>
 	);
@@ -61,6 +71,7 @@ export const s = StyleSheet.create({
 	body: { fontSize: 16, lineHeight: 24, color: color.subtle },
 	label: { fontWeight: "600", color: color.ink, marginBottom: 5 },
 	field: {
+		minHeight: 48,
 		padding: 12,
 		borderWidth: 1,
 		borderColor: color.line,
@@ -69,6 +80,8 @@ export const s = StyleSheet.create({
 		fontSize: 16,
 		color: color.ink,
 	},
+	focused: { borderColor: color.accent, backgroundColor: "#FBFAFF" },
+	multiline: { minHeight: 96, textAlignVertical: "top" },
 	action: {
 		padding: 13,
 		minHeight: 46,

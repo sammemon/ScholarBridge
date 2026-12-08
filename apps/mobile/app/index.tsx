@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppState, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -21,6 +21,7 @@ import Mentor from "../src/Mentor";
 import { api, db } from "../src/client";
 import { Action, Field, s } from "../src/ui";
 function Member({ session }: { session: Session }) {
+	const onboardingScroll = useRef<ScrollView>(null);
 	const [tab, setTab] = useState<Tab>("Home");
 	const [onboarding, setOnboarding] = useState(false);
 	const [section, setSection] = useState("Scholarships");
@@ -77,6 +78,7 @@ function Member({ session }: { session: Session }) {
 	if (onboarding && (role === "student" || role === "mentor")) {
 		return (
 			<ScrollView
+				ref={onboardingScroll}
 				contentContainerStyle={s.page}
 				keyboardShouldPersistTaps="handled"
 			>
@@ -84,6 +86,9 @@ function Member({ session }: { session: Session }) {
 					role={role}
 					userId={session.user.id}
 					token={session.access_token}
+					onStepChange={() =>
+						onboardingScroll.current?.scrollTo({ y: 0, animated: false })
+					}
 					done={() => {
 						setOnboarding(false);
 						open("Home");
@@ -212,6 +217,7 @@ function Member({ session }: { session: Session }) {
 	);
 }
 export default function Home() {
+	const accountScroll = useRef<ScrollView>(null);
 	const [entry, setEntry] = useState<"welcome" | "auth" | "demo">("welcome");
 	const [choiceOpen, setChoiceOpen] = useState(false);
 	const [authEntry, setAuthEntry] = useState<AccountEntry>("Sign in");
@@ -270,6 +276,7 @@ export default function Home() {
 				</>
 			) : (
 				<ScrollView
+					ref={accountScroll}
 					contentContainerStyle={s.page}
 					keyboardShouldPersistTaps="handled"
 				>
@@ -300,6 +307,9 @@ export default function Home() {
 					) : entry === "auth" ? (
 						<Auth
 							initialMode={authEntry}
+							onStepChange={() =>
+								accountScroll.current?.scrollTo({ y: 0, animated: false })
+							}
 							back={() => setEntry("welcome")}
 							onDemo={!db ? () => setEntry("demo") : undefined}
 						/>
