@@ -35,6 +35,7 @@ export function Field({
 	change,
 	secret = false,
 	multiline = false,
+	oneTimeCode = false,
 	maxLength,
 }: {
 	label: string;
@@ -42,6 +43,7 @@ export function Field({
 	change: (v: string) => void;
 	secret?: boolean;
 	multiline?: boolean;
+	oneTimeCode?: boolean;
 	maxLength?: number;
 }) {
 	const [focused, setFocused] = useState(false);
@@ -52,7 +54,14 @@ export function Field({
 				accessibilityLabel={label}
 				value={value}
 				autoCapitalize="none"
-				keyboardType={label === "Email address" ? "email-address" : "default"}
+				autoComplete={oneTimeCode ? "one-time-code" : undefined}
+				keyboardType={
+					oneTimeCode
+						? "number-pad"
+						: label === "Email address"
+							? "email-address"
+							: "default"
+				}
 				onChangeText={change}
 				onFocus={() => setFocused(true)}
 				onBlur={() => setFocused(false)}

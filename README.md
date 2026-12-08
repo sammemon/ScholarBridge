@@ -20,7 +20,7 @@ Copy each application's `.env.example` to `.env` in the same directory. Configur
 
 Run `npm run dev` from the root, or launch each app with `npm run dev -w @scholarbridge/api`, `npm run dev -w @scholarbridge/mobile`, or `npm run dev -w @scholarbridge/admin`. Express defaults to port 4000. Expo prints device connection instructions. Vite prints the dashboard URL.
 
-Enable email confirmation and configure the Supabase password recovery email template to display `{{ .Token }}` for code entry on mobile. Provision the first administrator by promoting a confirmed account from a trusted SQL session after verifying its identity. Public registration grants only student or mentor access.
+Follow the [email setup guide](docs/EMAIL_SETUP.md) to configure Supabase SMTP and the confirmation and password recovery codes used in the mobile app. Provision the first administrator by promoting a confirmed account from a trusted SQL session after verifying its identity. Public registration grants only student or mentor access.
 
 ## Implementation and verification
 

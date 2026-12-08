@@ -12,9 +12,15 @@ import {
 	RolePicker,
 	entry,
 } from "./EntryDesign";
+import SupportContact from "./SupportContact";
 import { t } from "./Shell";
 import { Action, Field } from "./ui";
-type Mode = "Sign in" | "Register" | "Forgot password" | "Verify recovery code";
+type Mode =
+	| "Sign in"
+	| "Register"
+	| "Forgot password"
+	| "Verify email"
+	| "Verify recovery code";
 export default function Auth({
 	onDemo,
 	back,
@@ -35,6 +41,33 @@ export default function Auth({
 		[message, setMessage] = useState(""),
 		[busy, setBusy] = useState(false);
 	const [preview, setPreview] = useState(false);
+	const verifying = mode === "Verify email" || mode === "Verify recovery code";
+
+	function changeMode(next: Mode) {
+		setMode(next);
+		setCode("");
+		setMessage("");
+		onStepChange?.();
+	}
+
+	async function resendConfirmation() {
+		if (!db || busy) return;
+		setBusy(true);
+		setMessage("");
+		try {
+			const { error } = await db.auth.resend({
+				type: "signup",
+				email: email.trim(),
+			});
+			if (error) throw error;
+			setMessage("Check your email for a new confirmation code.");
+		} catch (e) {
+			setMessage(e instanceof Error ? e.message : "Unable to resend the code.");
+		} finally {
+			setBusy(false);
+		}
+	}
+
 	async function submit() {
 		if (busy) return;
 		if (
@@ -61,7 +94,7 @@ export default function Auth({
 				if (!name.trim()) throw new Error("Enter your full name.");
 				if (pass.length < 8)
 					throw new Error("Use at least 8 characters for your password.");
-				const { error } = await db.auth.signUp({
+				const { data, error } = await db.auth.signUp({
 					email: email.trim(),
 					password: pass,
 					options: {
@@ -73,11 +106,8 @@ export default function Auth({
 					},
 				});
 				if (error) throw error;
-				setMessage(
-					"Confirm your email, then sign in to complete your profile and submit proof.",
-				);
 				setPass("");
-				setMode("Sign in");
+				if (!data.session) changeMode("Verify email");
 			} else if (mode === "Sign in") {
 				const { error } = await db.auth.signInWithPassword({
 					email: email.trim(),
@@ -87,10 +117,11 @@ export default function Auth({
 			} else if (mode === "Forgot password") {
 				const { error } = await db.auth.resetPasswordForEmail(email.trim());
 				if (error) throw error;
-				setMode("Verify recovery code");
+				changeMode("Verify recovery code");
 			} else {
+				if (!code.trim()) throw new Error("Enter the code from your email.");
 				const { error } = await db.auth.verifyOtp({
-					type: "recovery",
+					type: mode === "Verify email" ? "email" : "recovery",
 					email: email.trim(),
 					token: code.trim(),
 				});
@@ -127,7 +158,11 @@ export default function Auth({
 		? "Select a role to start your ScholarBridge application."
 		: mode === "Sign in"
 			? "Continue to your scholarship workspace."
-			: "Enter your account details to regain access.";
+			: mode === "Verify email"
+				? "Enter the confirmation code we emailed you to finish signing up."
+				: mode === "Verify recovery code"
+					? "Enter the code from your password reset email."
+					: "Enter your email address to request a password reset code.";
 	return (
 		<EntryFrame>
 			{back && <EntryBack label="Welcome" onPress={back} />}
@@ -184,11 +219,16 @@ export default function Auth({
 							{(register || mode === "Sign in") && (
 								<Field label="Password" value={pass} change={setPass} secret />
 							)}
-							{mode === "Verify recovery code" && (
+							{verifying && (
 								<Field
-									label="Code from your recovery email"
+									label={
+										mode === "Verify email"
+											? "Confirmation code"
+											: "Recovery code"
+									}
 									value={code}
 									change={setCode}
+									oneTimeCode
 								/>
 							)}
 							{(message || (!db && mode === "Sign in")) && (
@@ -206,27 +246,46 @@ export default function Auth({
 							/>
 						</>
 					)}
+					{mode === "Verify email" && (
+						<Action
+							label="Resend confirmation code"
+							onPress={resendConfirmation}
+							tone="light"
+							disabled={busy}
+						/>
+					)}
 					<View style={t.row}>
-						{(["Sign in", "Register", "Forgot password"] as const)
+						{(
+							[
+								"Sign in",
+								"Register",
+								"Forgot password",
+								"Verify email",
+							] as const
+						)
 							.filter(
 								(option) =>
-									option !== mode && (db || option !== "Forgot password"),
+									option !== mode &&
+									(option !== "Verify email" || (db && mode === "Sign in")) &&
+									(option !== "Forgot password" || db),
 							)
 							.map((option) => (
 								<Text
 									key={option}
 									accessibilityRole="button"
 									style={t.link}
-									onPress={() => {
-										setMode(option);
-										setMessage("");
-										onStepChange?.();
-									}}
+									disabled={busy}
+									onPress={() => changeMode(option)}
 								>
-									{option === "Register" ? "Create an account" : option}
+									{option === "Register"
+										? "Create an account"
+										: option === "Verify email"
+											? "Enter confirmation code"
+											: option}
 								</Text>
 							))}
 					</View>
+					<SupportContact />
 				</View>
 			</Reveal>
 		</EntryFrame>

@@ -14,6 +14,7 @@ import GuidedRegistration, {
 	readOnboardingReview,
 } from "../src/GuidedRegistration";
 import Welcome from "../src/Welcome";
+import SupportContact from "../src/SupportContact";
 import { Card, Heading, Shell, type Tab, t } from "../src/Shell";
 import { color } from "../src/palette";
 import MemberHome from "../src/MemberHome";
@@ -207,6 +208,7 @@ function Member({ session }: { session: Session }) {
 			)}
 			{(tab === "Profile" || !profile) && (
 				<>
+					<SupportContact />
 					<Action
 						label="Sign out"
 						onPress={async () => {
