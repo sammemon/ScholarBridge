@@ -6,6 +6,12 @@ An intelligent, verified peer-mentorship platform for European scholarship appli
 
 Muhammad Faiz Jhatial (23CS020), Sohail Ahmed Memon (23CS066), and Moiz Ahmed (23CS111).
 
+## Download for Android
+
+[Download ScholarBridge 0.3.1 for Android](https://github.com/sammemon/ScholarBridge/releases/download/v0.3.1-preview/ScholarBridge-0.3.1-Android-arm64.apk) or open [GitHub Releases](https://github.com/sammemon/ScholarBridge/releases) and select the APK under **Assets**. The APK targets arm64 Android phones.
+
+Open the APK on your phone and follow the Android installation prompts. To explore the app, tap **Try the student demo**. The preview includes the account dialog and student and mentor questionnaires. Live registration and document submission need a configured backend.
+
 ## Run locally
 
 Install Node 22.20 or later in the 22 series, npm 10, and Docker for local Supabase. From the repository root run `npm ci`, `npm run db:start`, then `npm run db:reset` against your **local development instance only**. The reset recreates local tables and loads the seed file. Obtain the URL and public anon key from the local CLI output. For hosted development, apply the SQL migrations in filename order to the intended project.

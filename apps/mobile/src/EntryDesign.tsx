@@ -82,6 +82,7 @@ export function EntryBack({
 	return (
 		<Pressable
 			accessibilityRole="button"
+			accessibilityLabel={label}
 			onPress={onPress}
 			style={({ pressed }) => [entry.back, pressed && entry.hover]}
 		>
