@@ -1,7 +1,9 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import { Action, Field } from "./ui";
-import { Card, Heading, Shell, type Tab, t } from "./Shell";
+import { Card, Heading, IconTile, MenuRow, Shell, type Tab, t } from "./Shell";
+import { color } from "./palette";
 
 export const demoEmail = "student@scholarbridge.demo";
 export const demoPassword = "BridgeDemo2026";
@@ -68,56 +70,95 @@ export default function Demo({ exit }: { exit: () => void }) {
 		<Shell tab={tab} change={setTab} demo>
 			{tab === "Home" && (
 				<>
-					<Heading
-						label="STUDENT WORKSPACE"
-						title="Hello, Amina."
-						summary="Pick up where you left off with your scholarship preparation."
-					/>
+					<View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+						<View style={{ flex: 1 }}>
+							<Heading
+								title="Hello, Amina."
+								summary="Here’s what’s next for your applications."
+							/>
+						</View>
+						<Pressable
+							accessibilityRole="button"
+							accessibilityLabel="Open profile"
+							onPress={() => setTab("Profile")}
+							style={{
+								width: 46,
+								height: 46,
+								borderRadius: 18,
+								alignItems: "center",
+								justifyContent: "center",
+								backgroundColor: color.lavender,
+							}}
+						>
+							<Text style={{ color: color.accent, fontWeight: "800" }}>AI</Text>
+						</Pressable>
+					</View>
 					<Card dark>
-						<Text style={[t.cardTitle, t.light]}>Master’s in Europe</Text>
-						<Text style={t.lightBody}>
-							{count} of {tasks.length} preparation tasks complete
-						</Text>
+						<View
+							style={{
+								flexDirection: "row",
+								justifyContent: "space-between",
+								alignItems: "center",
+								gap: 12,
+							}}
+						>
+							<View style={{ flex: 1, gap: 5 }}>
+								<Text style={[t.eyebrow, { color: color.lime }]}>
+									YOUR APPLICATION PLAN
+								</Text>
+								<Text style={[t.cardTitle, t.light, { fontSize: 23 }]}>
+									Master’s in Europe
+								</Text>
+							</View>
+							<IconTile icon="flag-outline" tint="lime" />
+						</View>
 						<View
 							accessibilityRole="progressbar"
 							accessibilityValue={{ min: 0, max: tasks.length, now: count }}
-							style={{ height: 7, backgroundColor: "#54736a", borderRadius: 8 }}
+							style={{ height: 7, backgroundColor: "#4A4277", borderRadius: 8 }}
 						>
 							<View
 								style={{
 									width: `${(count / tasks.length) * 100}%`,
 									height: 7,
-									backgroundColor: "#dcf7c0",
+									backgroundColor: color.lime,
 									borderRadius: 8,
 								}}
 							/>
 						</View>
+						<Text style={t.lightBody}>
+							{count} of {tasks.length} tasks complete
+						</Text>
 						<Action
 							label="Open my plan"
 							onPress={() => setTab("Plan")}
 							tone="light"
 						/>
 					</Card>
-					<Card>
-						<Text style={t.cardTitle}>Find a programme</Text>
-						<Text style={t.body}>
-							Compare funding options and save the ones you want to revisit.
-						</Text>
-						<Action
-							label="Browse scholarships"
-							onPress={() => openExplore("Scholarships")}
-						/>
-					</Card>
-					<Card>
-						<Text style={t.cardTitle}>Get peer guidance</Text>
-						<Text style={t.body}>
-							Find a mentor who has applied in your field.
-						</Text>
-						<Action
-							label="Explore mentors"
-							onPress={() => openExplore("Mentors")}
-						/>
-					</Card>
+					<Text accessibilityRole="header" style={t.cardTitle}>
+						Quick actions
+					</Text>
+					<MenuRow
+						icon="school-outline"
+						title="Browse scholarships"
+						detail="Compare programmes and save your shortlist."
+						onPress={() => openExplore("Scholarships")}
+					/>
+					<MenuRow
+						icon="people-outline"
+						title="Explore mentors"
+						detail="Find peers who know the application process."
+						onPress={() => openExplore("Mentors")}
+					/>
+					<MenuRow
+						icon="sparkles-outline"
+						title="Open Navigator"
+						detail="Get an example suggestion for your next step."
+						onPress={() => {
+							setNavigator(true);
+							setTab("Plan");
+						}}
+					/>
 				</>
 			)}
 			{tab === "Explore" && (
@@ -142,7 +183,16 @@ export default function Demo({ exit }: { exit: () => void }) {
 					{browse === "Scholarships" &&
 						programmes.map((item) => (
 							<Card key={item.name}>
-								<Text style={t.cardTitle}>{item.name}</Text>
+								<View
+									style={{
+										flexDirection: "row",
+										alignItems: "center",
+										gap: 11,
+									}}
+								>
+									<IconTile icon={"school-outline"} />
+									<Text style={[t.cardTitle, { flex: 1 }]}>{item.name}</Text>
+								</View>
 								<Text style={t.body}>{item.detail}</Text>
 								<Action
 									label={
@@ -175,7 +225,16 @@ export default function Demo({ exit }: { exit: () => void }) {
 						mentors.map((item) => (
 							<Card key={item.name}>
 								<Text style={t.eyebrow}>{item.field}</Text>
-								<Text style={t.cardTitle}>{item.name}</Text>
+								<View
+									style={{
+										flexDirection: "row",
+										alignItems: "center",
+										gap: 11,
+									}}
+								>
+									<IconTile icon={"person-outline"} />
+									<Text style={[t.cardTitle, { flex: 1 }]}>{item.name}</Text>
+								</View>
 								<Text style={t.body}>{item.note}</Text>
 								<Action
 									label={
@@ -254,11 +313,14 @@ export default function Demo({ exit }: { exit: () => void }) {
 										),
 									)
 								}
-								style={t.chip}
+								style={[t.menu, item.done && t.selected]}
 							>
-								<Text style={t.body}>
-									{item.done ? "✓" : "○"} {item.title}
-								</Text>
+								<Ionicons
+									name={item.done ? "checkmark-circle" : "ellipse-outline"}
+									color={color.accent}
+									size={21}
+								/>
+								<Text style={t.body}>{item.title}</Text>
 							</Pressable>
 						))}
 						<Field label="New task" value={newTask} change={setNewTask} />
@@ -332,11 +394,21 @@ export default function Demo({ exit }: { exit: () => void }) {
 			)}
 			{tab === "Profile" && (
 				<>
-					<Heading
-						label="DEMO STUDENT"
-						title="Amina Iqbal"
-						summary="Computer science · Applying for a master’s degree"
-					/>
+					<Card dark>
+						<IconTile icon="person-outline" tint="lime" />
+						<Text style={[t.cardTitle, t.light, { fontSize: 26 }]}>
+							Amina Iqbal
+						</Text>
+						<Text style={t.lightBody}>
+							Computer science · Applying for a master’s degree
+						</Text>
+						<View style={{ flexDirection: "row", gap: 15, flexWrap: "wrap" }}>
+							<Text style={t.lightBody}>{saved.length} saved</Text>
+							<Text style={t.lightBody}>
+								{requested.length} mentor requests
+							</Text>
+						</View>
+					</Card>
 					<Card>
 						<Text style={t.cardTitle}>Saved programmes</Text>
 						{saved.length ? (

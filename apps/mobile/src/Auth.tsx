@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Text } from "react-native";
 import { demoEmail, demoPassword } from "./Demo";
 import { db } from "./client";
+import { Card, Heading, t } from "./Shell";
 import { Action, Field, s } from "./ui";
 type Mode = "Sign in" | "Register" | "Forgot password" | "Verify recovery code";
 export default function Auth({
@@ -88,38 +89,47 @@ export default function Auth({
 					‹ Welcome
 				</Text>
 			)}
-			<Text style={s.title}>{mode}</Text>
-			{mode === "Register" && (
-				<>
-					<Field label="Full name" value={name} change={setName} />
-					<Action
-						label={mentor ? "Account type · Mentor" : "Account type · Student"}
-						onPress={() => setMentor(!mentor)}
-					/>
-				</>
-			)}
-			<Field label="Email address" value={email} change={setEmail} />
-			{(mode === "Register" || mode === "Sign in") && (
-				<Field label="Password" value={pass} change={setPass} secret />
-			)}
-			{mode === "Verify recovery code" && (
-				<Field
-					label="Code from your recovery email"
-					value={code}
-					change={setCode}
-				/>
-			)}
-			<Text accessibilityLiveRegion="polite">
-				{message ||
-					(!db
-						? "Demo build. Use the demo account or return to the welcome screen to enter directly."
-						: "")}
-			</Text>
-			<Action
-				label={busy ? "Please wait…" : mode}
-				onPress={submit}
-				disabled={busy}
+			<Heading
+				title={mode}
+				summary={
+					mode === "Sign in" ? "Open your scholarship workspace." : undefined
+				}
 			/>
+			<Card>
+				{mode === "Register" && (
+					<>
+						<Field label="Full name" value={name} change={setName} />
+						<Action
+							label={
+								mentor ? "Account type · Mentor" : "Account type · Student"
+							}
+							onPress={() => setMentor(!mentor)}
+						/>
+					</>
+				)}
+				<Field label="Email address" value={email} change={setEmail} />
+				{(mode === "Register" || mode === "Sign in") && (
+					<Field label="Password" value={pass} change={setPass} secret />
+				)}
+				{mode === "Verify recovery code" && (
+					<Field
+						label="Code from your recovery email"
+						value={code}
+						change={setCode}
+					/>
+				)}
+				<Text style={t.body} accessibilityLiveRegion="polite">
+					{message ||
+						(!db
+							? "Demo build. Use the demo account or return to the welcome screen to enter directly."
+							: "")}
+				</Text>
+				<Action
+					label={busy ? "Please wait…" : mode}
+					onPress={submit}
+					disabled={busy}
+				/>
+			</Card>
 			{(["Sign in", "Register", "Forgot password"] as const)
 				.filter((m) => m !== mode && (db || m === "Sign in"))
 				.map((m) => (

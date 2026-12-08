@@ -10,6 +10,7 @@ import Workspace from "../src/Workspace";
 import Demo from "../src/Demo";
 import Welcome from "../src/Welcome";
 import { Card, Heading, Shell, type Tab, t } from "../src/Shell";
+import { color } from "../src/palette";
 import Mentor from "../src/Mentor";
 import { api, db } from "../src/client";
 import { Action, Field, s } from "../src/ui";
@@ -212,7 +213,7 @@ export default function Home() {
 		};
 	}, []);
 	return (
-		<SafeAreaView style={{ flex: 1, backgroundColor: "#f7f8ef" }}>
+		<SafeAreaView style={{ flex: 1, backgroundColor: color.canvas }}>
 			{session && !recover ? (
 				<Member key={session.user.id} session={session} />
 			) : entry === "demo" && !db ? (

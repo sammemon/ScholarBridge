@@ -1,5 +1,12 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Card, cream, forest, mint, t } from "./Shell";
+import { Brand, type IconName, t } from "./Shell";
+import { color } from "./palette";
+const stops: { icon: IconName; label: string }[] = [
+	{ icon: "compass-outline", label: "Discover" },
+	{ icon: "people-outline", label: "Connect" },
+	{ icon: "flag-outline", label: "Prepare" },
+];
 export default function Welcome({
 	signIn,
 	demo,
@@ -8,126 +15,143 @@ export default function Welcome({
 	demo?: () => void;
 }) {
 	return (
-		<View style={styles.screen}>
-			<View style={styles.brand}>
-				<View style={styles.mark}>
-					<Text style={styles.markLabel}>↗</Text>
+		<View style={w.screen}>
+			<Brand />
+			<View style={w.hero}>
+				<View accessible={false} style={w.ringLarge} />
+				<View accessible={false} style={w.ringSmall} />
+				<View style={w.route}>
+					{stops.map((stop, index) => (
+						<View key={stop.label} style={w.stop}>
+							<View style={[w.stopIcon, index === 2 && w.arrival]}>
+								<Ionicons
+									name={stop.icon}
+									size={21}
+									color={index === 2 ? color.navy : color.panel}
+								/>
+							</View>
+							<Text style={w.stopLabel}>{stop.label}</Text>
+						</View>
+					))}
 				</View>
-				<Text style={t.wordmark}>ScholarBridge</Text>
-			</View>
-			<View style={styles.hero}>
-				<View style={styles.orbitOuter} />
-				<View style={styles.orbitInner} />
-				<View style={styles.dot} />
-				<Text style={styles.label}>EUROPEAN SCHOLARSHIPS</Text>
-				<Text accessibilityRole="header" style={styles.title}>
-					Your next degree starts here.
-				</Text>
-				<Text style={styles.summary}>
-					Find scholarship opportunities, get guidance from peer mentors, and
-					build a plan for your application.
+				<Text style={w.category}>EUROPEAN SCHOLARSHIPS</Text>
+				<Text accessibilityRole="header" style={w.heroTitle}>
+					Study in Europe.{"\n"}Make a plan.
 				</Text>
 			</View>
-			<Card>
-				<Text style={t.cardTitle}>Explore your options</Text>
-				<Text style={t.body}>
-					Browse funding programmes and see the steps you can take before you
-					apply.
-				</Text>
-			</Card>
+			<Text style={w.description}>
+				Find funded programmes, meet peer mentors, and prepare your next
+				application in one place.
+			</Text>
 			<Pressable
-				onPress={signIn}
 				accessibilityRole="button"
-				style={styles.primary}
+				accessibilityLabel="Get started"
+				style={({ pressed }) => [w.primary, pressed && w.pressed]}
+				onPress={signIn}
 			>
-				<Text style={styles.primaryText}>Get started</Text>
-				<Text style={styles.primaryText}>→</Text>
+				<Text style={w.primaryText}>Get started</Text>
+				<Ionicons name="arrow-forward" size={20} color={color.panel} />
 			</Pressable>
 			{demo && (
 				<Pressable
-					onPress={demo}
 					accessibilityRole="button"
-					style={styles.secondary}
+					onPress={demo}
+					style={({ pressed }) => [w.secondary, pressed && t.active]}
 				>
-					<Text style={t.link}>Try the student demo</Text>
+					<Ionicons name="play-circle-outline" size={21} color={color.accent} />
+					<Text style={w.secondaryText}>Try the student demo</Text>
 				</Pressable>
 			)}
 		</View>
 	);
 }
-const styles = StyleSheet.create({
-	screen: { gap: 16 },
-	brand: {
-		flexDirection: "row",
-		gap: 10,
-		alignItems: "center",
-		marginBottom: 3,
+const w = StyleSheet.create({
+	screen: {
+		width: "100%",
+		maxWidth: 530,
+		alignSelf: "center",
+		gap: 16,
+		paddingTop: 6,
 	},
-	mark: {
-		width: 39,
-		height: 39,
-		backgroundColor: forest,
-		borderRadius: 12,
+	hero: {
+		padding: 21,
+		borderRadius: 26,
+		backgroundColor: color.navy,
+		overflow: "hidden",
+		gap: 13,
+	},
+	ringLarge: {
+		position: "absolute",
+		right: -120,
+		top: -110,
+		width: 335,
+		height: 335,
+		borderRadius: 168,
+		borderWidth: 1,
+		borderColor: "#4C447E",
+	},
+	ringSmall: {
+		position: "absolute",
+		right: -75,
+		top: -65,
+		width: 246,
+		height: 246,
+		borderRadius: 123,
+		borderWidth: 1,
+		borderColor: "#4C447E",
+	},
+	route: {
+		flexDirection: "row",
+		justifyContent: "space-between",
+		paddingVertical: 9,
+		marginBottom: 2,
+	},
+	stop: { alignItems: "center", gap: 6, flex: 1 },
+	stopIcon: {
+		backgroundColor: "#453B7A",
+		borderRadius: 15,
+		width: 45,
+		height: 45,
 		alignItems: "center",
 		justifyContent: "center",
 	},
-	markLabel: { fontSize: 25, fontWeight: "800", color: mint },
-	hero: {
-		padding: 22,
-		paddingTop: 44,
-		paddingBottom: 28,
-		backgroundColor: forest,
-		borderRadius: 25,
-		overflow: "hidden",
-		gap: 15,
-	},
-	orbitOuter: {
-		position: "absolute",
-		width: 200,
-		height: 200,
-		right: -84,
-		top: -91,
-		borderRadius: 100,
-		borderWidth: 1,
-		borderColor: "#52766a",
-	},
-	orbitInner: {
-		position: "absolute",
-		width: 150,
-		height: 150,
-		right: -62,
-		top: -65,
-		borderRadius: 75,
-		borderWidth: 1,
-		borderColor: "#729687",
-	},
-	dot: {
-		position: "absolute",
-		width: 10,
-		height: 10,
-		borderRadius: 5,
-		right: 72,
-		top: 31,
-		backgroundColor: mint,
-	},
-	label: { color: mint, fontSize: 11, fontWeight: "800", letterSpacing: 1.1 },
-	title: {
-		color: cream,
-		fontSize: 43,
-		lineHeight: 47,
-		letterSpacing: -1.8,
+	arrival: { backgroundColor: color.lime },
+	stopLabel: { fontSize: 12, fontWeight: "700", color: color.violetText },
+	category: {
+		color: color.lime,
+		fontSize: 11,
+		letterSpacing: 1.4,
 		fontWeight: "800",
 	},
-	summary: { fontSize: 16, lineHeight: 24, color: "#d7ead9", maxWidth: 380 },
+	heroTitle: {
+		color: color.panel,
+		fontSize: 40,
+		lineHeight: 44,
+		fontWeight: "800",
+		letterSpacing: -1.65,
+	},
+	description: { color: color.subtle, fontSize: 16, lineHeight: 24 },
 	primary: {
-		backgroundColor: mint,
-		borderRadius: 16,
+		backgroundColor: color.accent,
+		borderRadius: 17,
+		minHeight: 54,
 		paddingHorizontal: 18,
-		minHeight: 56,
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
 	},
-	primaryText: { color: forest, fontWeight: "800", fontSize: 17 },
-	secondary: { alignItems: "center", minHeight: 44, justifyContent: "center" },
+	primaryText: { fontSize: 16, fontWeight: "800", color: color.panel },
+	pressed: { opacity: 0.8 },
+	secondary: {
+		borderWidth: 1,
+		borderColor: color.line,
+		backgroundColor: color.panel,
+		borderRadius: 17,
+		minHeight: 50,
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: 8,
+	},
+	secondaryText: { fontSize: 15, fontWeight: "800", color: color.accent },
 });
