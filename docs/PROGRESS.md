@@ -57,3 +57,7 @@ The modern theme, accessible tab icons, welcome and demo dashboard are on commit
 Mobile type checking passed. The shared UI smoke check at a 360-pixel viewport passed demo sign-in, saving a scholarship, navigating tabs and completing a task. GitHub CI passed on db62843. Android APK output for 9182ff3 built successfully. Device installation and live service verification are separate checks.
 
 A manual distribution workflow requires live HTTPS endpoints and organization-owned signing credentials. Its missing-configuration guard rejected an unconfigured local run. The connected Supabase account lists only the inactive Trace project, so a dedicated ScholarBridge project and live API are still pending.
+
+## Full-height welcome screen
+
+Version 0.2.1 uses its own viewport-filling, scrollable layout. The welcome theme extends through the system safe areas, with the intro centered between the wordmark and bottom actions. The compact view can scroll vertically. Mobile type checking passed. The welcome was visually inspected at 360 × 800 and 320 × 520. GitHub CI run 48026867688 passed, and the Android preview is tracked in run 48026869544.
