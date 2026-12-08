@@ -69,3 +69,9 @@ Get started opens account choices. A new member confirms a university or persona
 The guided_onboarding migration adds private student evidence, reviewer decisions and mentor onboarding details. A reviewer verifies enrolment or scholarship evidence separately from control of the email address. Student Navigator calls can opt in to selected self-reported application and education context. They never access evidence files, paths or account email addresses. Hosted registration and real reviewer flows remain pending a configured ScholarBridge project.
 
 Mobile, API and admin type checking passed locally.
+
+## Hosted Supabase connection
+
+A dedicated ScholarBridge project is active on the CampusConnect free plan in Mumbai. The original eight migrations and the anonymous RPC permissions migration were applied. Public client configuration is set in ignored local environment files and as Android build variables. A rolled-back live database check created a student profile, saved a draft, checked another student's isolation, and confirmed one published scholarship and two private evidence buckets. No fixture accounts were retained.
+
+Public confirmation emails require custom SMTP. Hosting and configuring the AI API is a separate production step. Keep the existing downloadable offline demo available while testing the connected build.
