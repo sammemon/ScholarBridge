@@ -1,0 +1,64 @@
+name: Android distribution APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check distribution configuration
+        env:
+          SIGNING_STORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          SIGNING_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          SIGNING_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+        run: node scripts/check-mobile-release.mjs
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+        working-directory: apps/mobile
+      - run: bash gradlew assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        working-directory: apps/mobile/android
+        env:
+          NODE_ENV: production
+      - name: Sign and verify the distribution APK
+        env:
+          SIGNING_STORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          SIGNING_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          SIGNING_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keystore="$(mktemp)"
+          trap 'rm -f -- "$keystore"' EXIT
+          printf '%s' "$SIGNING_STORE" | base64 --decode > "$keystore"
+          unset SIGNING_STORE
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          test -n "$apksigner"
+          mkdir -p release
+          "$apksigner" sign --ks "$keystore" --ks-key-alias "$SIGNING_ALIAS" \
+            --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_KEY_PASSWORD \
+            --out release/ScholarBridge-Android.apk apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          "$apksigner" verify release/ScholarBridge-Android.apk
+          unzip -t release/ScholarBridge-Android.apk 'lib/arm64-v8a/libreactnative.so'
+          (cd release && sha256sum ScholarBridge-Android.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ScholarBridge-Android-distribution
+          path: release/
+          if-no-files-found: error

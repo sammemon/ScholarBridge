@@ -11,6 +11,7 @@ import Demo from "../src/Demo";
 import Welcome from "../src/Welcome";
 import { Card, Heading, Shell, type Tab, t } from "../src/Shell";
 import { color } from "../src/palette";
+import MemberHome from "../src/MemberHome";
 import Mentor from "../src/Mentor";
 import { api, db } from "../src/client";
 import { Action, Field, s } from "../src/ui";
@@ -66,45 +67,14 @@ function Member({ session }: { session: Session }) {
 			) : (
 				<>
 					{tab === "Home" && (
-						<>
-							<Heading
-								label={
-									role === "mentor" ? "MENTOR WORKSPACE" : "STUDENT WORKSPACE"
-								}
-								title={`Hello, ${profile.full_name.split(" ")[0]}.`}
-								summary={
-									role === "mentor"
-										? "Manage your mentorship and share your experience."
-										: "Find funding, meet mentors, and work through your application plan."
-								}
-							/>
-							<Card dark>
-								<Text style={[t.cardTitle, t.light]}>
-									{role === "mentor"
-										? "Your mentorship workspace"
-										: "Your scholarship journey"}
-								</Text>
-								<Text style={t.lightBody}>
-									{role === "mentor"
-										? "Set your availability and review requests."
-										: "Find a programme and keep your application moving."}
-								</Text>
-								{choices.length > 0 && (
-									<Action
-										tone="light"
-										label="Explore opportunities"
-										onPress={() => open("Explore")}
-									/>
-								)}
-							</Card>
-							<Card>
-								<Text style={t.cardTitle}>Your profile</Text>
-								<Text style={t.body}>
-									Update your background and preferences.
-								</Text>
-								<Action label="Open profile" onPress={() => open("Profile")} />
-							</Card>
-						</>
+						<MemberHome
+							fullName={profile.full_name}
+							role={profile.role}
+							openScholarships={() => open("Explore", "Scholarships")}
+							openMentorship={() => open("Explore", "Mentorship")}
+							openPlan={() => open("Plan")}
+							openProfile={() => open("Profile")}
+						/>
 					)}
 					{tab === "Explore" && (
 						<>

@@ -1,5 +1,6 @@
+import { Card, IconTile, t } from "./Shell";
 import { useState } from "react";
-import { Text, Linking } from "react-native";
+import { Text, Linking, View } from "react-native";
 import { db } from "./client";
 import { Action, Field, s } from "./ui";
 type Reply = {
@@ -46,10 +47,13 @@ export default function AssistantPanel({
 		}
 	}
 	return (
-		<>
-			<Text style={s.title}>
-				{role === "student" ? "AI Navigator" : "Mentor Copilot"}
-			</Text>
+		<Card>
+			<View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
+				<IconTile icon="sparkles-outline" />
+				<Text style={t.cardTitle}>
+					{role === "student" ? "AI Navigator" : "Mentor Copilot"}
+				</Text>
+			</View>
 			<Field
 				label="Scholarship preparation question"
 				value={question}
@@ -94,6 +98,6 @@ export default function AssistantPanel({
 					))}
 				</>
 			)}
-		</>
+		</Card>
 	);
 }

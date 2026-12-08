@@ -1,11 +1,20 @@
 import { useEffect, useState } from "react";
-import { Linking, Text, View } from "react-native";
+import {
+	ActivityIndicator,
+	Linking,
+	Pressable,
+	Text,
+	View,
+} from "react-native";
 import {
 	rank,
 	type Traits,
 	weights,
 	type Factor,
 } from "../../../packages/matching-engine";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Card, IconTile, t } from "./Shell";
+import { color } from "./palette";
 import Eligibility from "./Eligibility";
 import { db } from "./client";
 import { Action, Field, s } from "./ui";
@@ -224,63 +233,133 @@ export default function Workspace({
 		prefs,
 		offers.map((o) => ({ ...o, accepting: true, status: "approved" })),
 	);
+	const search = query.trim().toLowerCase();
+	const filteredCatalog = catalog.filter((item) =>
+		(item.title + " " + item.degree).toLowerCase().includes(search),
+	);
 	return (
 		<>
-			<Text style={s.title}>{section}</Text>
-			<Text accessibilityLiveRegion="polite">
-				{error || (!ready ? "Loading…" : "")}
-			</Text>
-			{!ready && error && (
-				<Action label="Retry" onPress={() => refresh((x) => x + 1)} />
+			{!ready && !error && (
+				<ActivityIndicator
+					accessibilityLabel="Loading workspace"
+					color={color.accent}
+				/>
+			)}
+			{!!error && (
+				<Card>
+					<Text accessibilityLiveRegion="polite" style={t.body}>
+						{error}
+					</Text>
+					{!ready && (
+						<Action label="Retry" onPress={() => refresh((x) => x + 1)} />
+					)}
+				</Card>
 			)}
 			{ready && section === "Scholarships" && (
 				<>
 					<Field label="Search scholarships" value={query} change={setQuery} />
-					{catalog
-						.filter((c) => c.title.toLowerCase().includes(query.toLowerCase()))
-						.map((c) => (
-							<View key={c.id}>
-								<Text style={s.brand}>{c.title}</Text>
-								<Text style={s.body}>
-									{c.degree} · Checked {c.checked_on}
-								</Text>
-								<Text>{c.requirements}</Text>
-								{c.source.endsWith("/erasmus-mundus-joint-masters") && (
-									<Eligibility />
-								)}
-								<Action
-									label="View official requirements"
-									onPress={() =>
-										Linking.openURL(c.source).catch((e) => setError(String(e)))
-									}
-								/>
+					{filteredCatalog.length === 0 && (
+						<Card>
+							<IconTile icon="search-outline" />
+							<Text style={t.cardTitle}>
+								{query.trim()
+									? "No matching scholarships"
+									: "No scholarships published yet"}
+							</Text>
+							<Text style={t.body}>
+								{query.trim()
+									? "Try a shorter search or a degree name."
+									: "Published opportunities will appear here."}
+							</Text>
+						</Card>
+					)}
+					{filteredCatalog.map((item) => (
+						<Card key={item.id}>
+							<View
+								style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+							>
+								<IconTile icon="school-outline" />
+								<Text style={[t.cardTitle, { flex: 1 }]}>{item.title}</Text>
 							</View>
-						))}
+							<Text style={t.eyebrow}>
+								{item.degree} · Checked {item.checked_on}
+							</Text>
+							<Text style={t.body}>{item.requirements}</Text>
+							{item.source.endsWith("/erasmus-mundus-joint-masters") && (
+								<Eligibility />
+							)}
+							<Action
+								tone="light"
+								label="View official requirements"
+								onPress={() => {
+									Linking.openURL(item.source).catch((e) =>
+										setError(String(e)),
+									);
+								}}
+							/>
+						</Card>
+					))}
 				</>
 			)}
 			{ready && section === "Preparation" && (
 				<>
-					<Field label="Preparation task" value={draft} change={setDraft} />
-					{action("Add task", async () => {
-						check(
-							await db!
-								.from("preparation_tasks")
-								.insert({ title: draft.trim() }),
-						);
-						setDraft("");
-					})}
-					{tasks.map((t) => (
-						<View key={t.id}>
-							{action((t.done ? "☑ " : "☐ ") + t.title, async () => {
-								check(
-									await db!
-										.from("preparation_tasks")
-										.update({ done: !t.done })
-										.eq("id", t.id),
-								);
-							})}
+					<Card>
+						<View
+							style={{ flexDirection: "row", gap: 10, alignItems: "center" }}
+						>
+							<IconTile icon="list-outline" />
+							<Text style={t.cardTitle}>Preparation checklist</Text>
 						</View>
-					))}
+						<Text style={t.body}>
+							{tasks.length
+								? tasks.filter((task) => task.done).length +
+									" of " +
+									tasks.length +
+									" completed"
+								: "Add a task to start planning your application."}
+						</Text>
+						{tasks.map((task) => (
+							<Pressable
+								key={task.id}
+								disabled={busy}
+								accessibilityRole="checkbox"
+								accessibilityState={{ checked: task.done, disabled: busy }}
+								onPress={() =>
+									act(async () => {
+										check(
+											await db!
+												.from("preparation_tasks")
+												.update({ done: !task.done })
+												.eq("id", task.id),
+										);
+									})
+								}
+								style={[t.menu, task.done && t.selected]}
+							>
+								<Ionicons
+									name={task.done ? "checkmark-circle" : "ellipse-outline"}
+									size={21}
+									color={color.accent}
+								/>
+								<Text style={[t.body, { flex: 1 }]}>{task.title}</Text>
+							</Pressable>
+						))}
+						<Field label="Preparation task" value={draft} change={setDraft} />
+						<Action
+							label="Add task"
+							disabled={!draft.trim() || busy}
+							onPress={() =>
+								act(async () => {
+									check(
+										await db!
+											.from("preparation_tasks")
+											.insert({ title: draft.trim() }),
+									);
+									setDraft("");
+								})
+							}
+						/>
+					</Card>
 				</>
 			)}
 			{ready && section === "Mentorship" && (
@@ -307,7 +386,7 @@ export default function Workspace({
 							{scores.map((m) => {
 								const o = offers.find((v) => v.id === m.id)!;
 								return (
-									<View key={m.id}>
+									<Card key={m.id}>
 										<Text style={s.brand}>
 											{o.full_name} · {m.score}%
 										</Text>
@@ -329,7 +408,7 @@ export default function Workspace({
 												}),
 											);
 										})}
-									</View>
+									</Card>
 								);
 							})}
 						</>
@@ -355,16 +434,14 @@ export default function Workspace({
 							/>
 							{action("Save availability", async () => {
 								check(
-									await db!
-										.from("mentor_offers")
-										.upsert({
-											mentor_id: id,
-											traits: Object.fromEntries(
-												Object.entries(traits).map(([k, v]) => [k, words(v)]),
-											),
-											capacity: Number(capacity),
-											accepting: accept,
-										}),
+									await db!.from("mentor_offers").upsert({
+										mentor_id: id,
+										traits: Object.fromEntries(
+											Object.entries(traits).map(([k, v]) => [k, words(v)]),
+										),
+										capacity: Number(capacity),
+										accepting: accept,
+									}),
 								);
 							})}
 						</>
@@ -372,7 +449,7 @@ export default function Workspace({
 					<Text style={s.brand}>Your mentorships</Text>
 					{!cases.length && <Text>No mentorship requests yet.</Text>}
 					{cases.map((c) => (
-						<View key={c.id}>
+						<Card key={c.id}>
 							<Text style={s.label}>{c.goal}</Text>
 							<Text>
 								{c.status}
@@ -412,7 +489,7 @@ export default function Workspace({
 									}}
 								/>
 							)}
-						</View>
+						</Card>
 					))}
 					{!!selected && (
 						<>

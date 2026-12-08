@@ -1,7 +1,8 @@
+import { Card, t } from "./Shell";
 import { useEffect, useState } from "react";
 import { Text } from "react-native";
 import { api } from "./client";
-import { Action, Field, s } from "./ui";
+import { Action, Field } from "./ui";
 const groups = [
 	[
 		"Personal information",
@@ -100,9 +101,9 @@ export default function Academic({ token }: { token: string }) {
 	}
 	const [heading, ...fields] = groups[draft.step];
 	return (
-		<>
-			<Text style={s.brand}>Academic profile · {draft.step + 1} of 5</Text>
-			<Text style={s.title}>{heading}</Text>
+		<Card>
+			<Text style={t.eyebrow}>Academic profile · {draft.step + 1} of 5</Text>
+			<Text style={t.cardTitle}>{heading}</Text>
 			{fields.map((f) => (
 				<Field
 					key={f}
@@ -131,6 +132,6 @@ export default function Academic({ token }: { token: string }) {
 				disabled={busy}
 				onPress={() => save(Math.min(4, draft.step + 1), draft.step === 4)}
 			/>
-		</>
+		</Card>
 	);
 }

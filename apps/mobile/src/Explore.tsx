@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
+import { Card, IconTile, t } from "./Shell";
 import { Action, Field, s } from "./ui";
 import { db } from "./client";
 type Post = { id: string; title: string; body: string; category: string };
@@ -48,7 +49,10 @@ export default function Explore({ id, role }: { id: string; role: string }) {
 	}
 	return (
 		<>
-			<Text style={s.title}>Explore</Text>
+			<View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+				<IconTile icon="people-outline" />
+				<Text style={t.cardTitle}>Community resources</Text>
+			</View>
 			<Text>{message}</Text>
 			{approved && (
 				<>
@@ -71,7 +75,7 @@ export default function Explore({ id, role }: { id: string; role: string }) {
 			)}
 			{!posts.length && <Text>No publications to display.</Text>}
 			{posts.map((p) => (
-				<View key={p.id}>
+				<Card key={p.id}>
 					<Text style={s.label}>{p.category}</Text>
 					<Text style={s.brand}>{p.title}</Text>
 					<Text style={s.body}>{p.body}</Text>
@@ -110,7 +114,7 @@ export default function Explore({ id, role }: { id: string; role: string }) {
 							/>
 						</>
 					)}
-				</View>
+				</Card>
 			))}
 		</>
 	);
