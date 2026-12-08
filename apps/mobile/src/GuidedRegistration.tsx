@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import * as Picker from "expo-document-picker";
 import { Text } from "react-native";
-import { api, db } from "./client";
+import { db } from "./client";
+import { getAcademicDraft, saveAcademicDraft } from "./memberData";
 import OnboardingForm, {
 	type Answers,
 	type OnboardingRole,
@@ -10,7 +11,6 @@ import { Card, Heading, IconTile, t } from "./Shell";
 import { Action } from "./ui";
 
 type Review = { status: string; reason?: string | null };
-type StudentDraft = { details: Answers; step: number; complete: boolean };
 const fileTypes = ["application/pdf", "image/jpeg", "image/png"];
 const reviewLabels: Record<string, string> = {
 	submitted: "Awaiting review",
@@ -72,7 +72,7 @@ export default function GuidedRegistration({
 		Promise.all([
 			readOnboardingReview(role, userId),
 			role === "student"
-				? api<StudentDraft | null>("academic", token)
+				? getAcademicDraft(userId, token)
 				: Promise.resolve(null),
 		]).then(
 			([current, academic]) => {
@@ -144,7 +144,7 @@ export default function GuidedRegistration({
 			const bucket =
 				role === "student" ? "student-evidence" : "mentor-evidence";
 			if (role === "student") {
-				await api("academic", token, {
+				await saveAcademicDraft(userId, token, {
 					details: { ...initial, ...answers },
 					step: 4,
 					complete: true,

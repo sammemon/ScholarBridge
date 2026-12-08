@@ -1,7 +1,11 @@
 import { Card, t } from "./Shell";
 import { useEffect, useState } from "react";
 import { Text } from "react-native";
-import { api } from "./client";
+import {
+	getAcademicDraft,
+	saveAcademicDraft,
+	type AcademicDraft,
+} from "./memberData";
 import { Action, Field } from "./ui";
 const groups = [
 	[
@@ -53,19 +57,20 @@ const groups = [
 		"Preferred duration",
 	],
 ];
-type Draft = {
-	details: Record<string, string>;
-	step: number;
-	complete: boolean;
-};
-export default function Academic({ token }: { token: string }) {
-	const [draft, setDraft] = useState<Draft | null>(null),
+export default function Academic({
+	userId,
+	token,
+}: {
+	userId: string;
+	token: string;
+}) {
+	const [draft, setDraft] = useState<AcademicDraft | null>(null),
 		[message, setMessage] = useState(""),
 		[busy, setBusy] = useState(false),
 		[retry, setRetry] = useState(0);
 	useEffect(() => {
 		let active = true;
-		api<Draft | null>("academic", token)
+		getAcademicDraft(userId, token)
 			.then((v) => {
 				if (active) setDraft(v ?? { details: {}, step: 0, complete: false });
 			})
@@ -75,7 +80,7 @@ export default function Academic({ token }: { token: string }) {
 		return () => {
 			active = false;
 		};
-	}, [token, retry]);
+	}, [userId, token, retry]);
 	if (!draft)
 		return (
 			<>
@@ -90,7 +95,7 @@ export default function Academic({ token }: { token: string }) {
 		setBusy(true);
 		const next = { details: draft.details, step, complete };
 		try {
-			await api("academic", token, next);
+			await saveAcademicDraft(userId, token, next);
 			setDraft(next);
 			setMessage("Profile saved.");
 		} catch (e) {

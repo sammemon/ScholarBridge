@@ -1,5 +1,13 @@
 # Deployment
 
+## Connect a hosted Supabase project
+
+Use a dedicated project and apply the SQL files in `supabase/migrations` in filename order. Enable email confirmation and configure sender details and return links before real registrations. Verify that the student and mentor evidence buckets remain private and that only assigned roles can read or decide review submissions.
+
+Set `SCHOLARBRIDGE_SUPABASE_URL` and `SCHOLARBRIDGE_SUPABASE_PUBLIC_KEY` in the local shell, then run `node scripts/configure-supabase.mjs`. It writes the project URL and public client key to ignored environment files for the API, admin dashboard, and mobile app. It preserves unrelated settings and refuses service keys. Restart running development processes after editing environment files.
+
+Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` as GitHub Actions variables for a connected Android preview. Core mobile account and profile functions can use Supabase directly when `EXPO_PUBLIC_API_URL` is unset. Set that variable to the live Express URL for the AI Navigator and API integration. Set backend AI credentials only in the API host’s secret store.
+
 ## Android public build
 
 Use the **Android distribution APK** workflow once a dedicated ScholarBridge Supabase project and the live HTTPS API are ready. Set the repository variables `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` (a publishable key also works), and `EXPO_PUBLIC_API_URL`. Store the organization-owned release keystore as `ANDROID_RELEASE_KEYSTORE_BASE64`. Set `ANDROID_RELEASE_KEY_ALIAS`, `ANDROID_RELEASE_KEYSTORE_PASSWORD`, and `ANDROID_RELEASE_KEY_PASSWORD` as Actions secrets.

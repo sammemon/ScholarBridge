@@ -18,7 +18,8 @@ import { Card, Heading, Shell, type Tab, t } from "../src/Shell";
 import { color } from "../src/palette";
 import MemberHome from "../src/MemberHome";
 import Mentor from "../src/Mentor";
-import { api, db } from "../src/client";
+import { db } from "../src/client";
+import { getMember } from "../src/memberData";
 import { Action, Field, s } from "../src/ui";
 function Member({ session }: { session: Session }) {
 	const onboardingScroll = useRef<ScrollView>(null);
@@ -33,7 +34,7 @@ function Member({ session }: { session: Session }) {
 		[retry, setRetry] = useState(0);
 	useEffect(() => {
 		let active = true;
-		api<{ full_name: string; role: string }>("me", session.access_token)
+		getMember(session.user.id, session.access_token)
 			.then((p) => {
 				if (active) setProfile(p);
 			})
@@ -43,7 +44,7 @@ function Member({ session }: { session: Session }) {
 		return () => {
 			active = false;
 		};
-	}, [session.access_token, retry]);
+	}, [session.access_token, session.user.id, retry]);
 	const role = profile?.role;
 	const guided = session.user.user_metadata?.guided_onboarding === true;
 	useEffect(() => {
@@ -189,7 +190,10 @@ function Member({ session }: { session: Session }) {
 								/>
 							)}
 							{role === "student" ? (
-								<Academic token={session.access_token} />
+								<Academic
+									userId={session.user.id}
+									token={session.access_token}
+								/>
 							) : role === "mentor" ? (
 								<Mentor userId={session.user.id} />
 							) : (

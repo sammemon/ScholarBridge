@@ -1,7 +1,7 @@
 import { Card, IconTile, t } from "./Shell";
 import { useState } from "react";
 import { Text, Linking, View, Switch } from "react-native";
-import { db } from "./client";
+import { apiBaseUrl, db } from "./client";
 import { Action, Field, s } from "./ui";
 type Reply = {
 	id: string;
@@ -23,25 +23,23 @@ export default function AssistantPanel({
 		[busy, setBusy] = useState(false);
 	const [useProfile, setUseProfile] = useState(false);
 	async function ask() {
+		if (!apiBaseUrl) return;
 		setBusy(true);
 		setMessage("");
 		setReply(null);
 		try {
-			const response = await fetch(
-				process.env.EXPO_PUBLIC_API_URL + "/v1/assistant",
-				{
-					method: "POST",
-					headers: {
-						Authorization: "Bearer " + token,
-						"Content-Type": "application/json",
-					},
-					body: JSON.stringify({
-						question,
-						consent: true,
-						useAcademicProfile: role === "student" && useProfile,
-					}),
+			const response = await fetch(apiBaseUrl + "/v1/assistant", {
+				method: "POST",
+				headers: {
+					Authorization: "Bearer " + token,
+					"Content-Type": "application/json",
 				},
-			);
+				body: JSON.stringify({
+					question,
+					consent: true,
+					useAcademicProfile: role === "student" && useProfile,
+				}),
+			});
 			const data = await response.json();
 			if (!response.ok) throw new Error(data.error || "Request failed");
 			setReply(data);
@@ -69,7 +67,7 @@ export default function AssistantPanel({
 				configured AI provider. Keep private documents and personal identifiers
 				out of your question.
 			</Text>
-			{role === "student" && (
+			{role === "student" && apiBaseUrl && (
 				<View style={{ gap: 4 }}>
 					<View
 						style={{
@@ -97,10 +95,15 @@ export default function AssistantPanel({
 			)}
 			<Action
 				label="Send to AI provider"
-				disabled={busy || !question.trim()}
+				disabled={!apiBaseUrl || busy || !question.trim()}
 				onPress={ask}
 			/>
-			<Text>{message}</Text>
+			<Text>
+				{message ||
+					(!apiBaseUrl
+						? "AI guidance will be available when the ScholarBridge API is online."
+						: "")}
+			</Text>
 			{reply && (
 				<>
 					<Text style={s.body}>{reply.guidance}</Text>
