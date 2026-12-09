@@ -84,7 +84,7 @@ export default function Academic({
 	if (!draft)
 		return (
 			<>
-				<Text>{message || "Loading academic profile…"}</Text>
+				<Text style={t.body}>{message || "Loading academic profile…"}</Text>
 				{!!message && (
 					<Action label="Retry" onPress={() => setRetry(retry + 1)} />
 				)}
@@ -119,7 +119,9 @@ export default function Academic({
 					}
 				/>
 			))}
-			<Text accessibilityLiveRegion="polite">{message}</Text>
+			<Text style={t.body} accessibilityLiveRegion="polite">
+				{message}
+			</Text>
 			<Action
 				label="Save progress"
 				disabled={busy}

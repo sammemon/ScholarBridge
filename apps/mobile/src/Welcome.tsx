@@ -79,7 +79,7 @@ export default function Welcome({
 										aria-hidden
 										name="arrow-forward"
 										size={20}
-										color={color.panel}
+										color={color.onAccent}
 									/>
 								</Pressable>
 								{demo && (
@@ -184,8 +184,8 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		backgroundColor: color.accent,
 	},
-	primaryHover: { backgroundColor: color.midnight },
-	primaryText: { color: color.panel, fontSize: 16, fontWeight: "800" },
+	primaryHover: { backgroundColor: color.accentHover },
+	primaryText: { color: color.onAccent, fontSize: 16, fontWeight: "800" },
 	secondary: {
 		minHeight: 46,
 		justifyContent: "center",
@@ -204,6 +204,8 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 17,
 		paddingVertical: 3,
 		backgroundColor: color.midnight,
+		borderColor: color.darkLine,
+		borderWidth: 1,
 		borderRadius: 16,
 	},
 	step: {
@@ -225,6 +227,6 @@ const styles = StyleSheet.create({
 		borderRadius: 10,
 	},
 	stepCopy: { flex: 1, gap: 3 },
-	stepTitle: { color: color.panel, fontSize: 15, fontWeight: "800" },
+	stepTitle: { color: color.ink, fontSize: 15, fontWeight: "800" },
 	stepDescription: { color: color.onDarkMuted, fontSize: 13, lineHeight: 18 },
 });

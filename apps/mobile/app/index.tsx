@@ -265,7 +265,7 @@ export default function Home() {
 				backgroundColor: color.canvas,
 			}}
 		>
-			<StatusBar style="dark" />
+			<StatusBar style="light" />
 			{session && !recover ? (
 				<Member key={session.user.id} session={session} />
 			) : entry === "demo" && !db ? (

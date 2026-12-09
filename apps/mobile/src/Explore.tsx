@@ -53,7 +53,7 @@ export default function Explore({ id, role }: { id: string; role: string }) {
 				<IconTile icon="people-outline" />
 				<Text style={t.cardTitle}>Community resources</Text>
 			</View>
-			<Text>{message}</Text>
+			<Text style={t.body}>{message}</Text>
 			{approved && (
 				<>
 					<Field label="Resource title" value={title} change={setTitle} />
@@ -73,7 +73,7 @@ export default function Explore({ id, role }: { id: string; role: string }) {
 					/>
 				</>
 			)}
-			{!posts.length && <Text>No publications to display.</Text>}
+			{!posts.length && <Text style={t.body}>No publications to display.</Text>}
 			{posts.map((p) => (
 				<Card key={p.id}>
 					<Text style={s.label}>{p.category}</Text>

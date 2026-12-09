@@ -30,9 +30,7 @@ export function Action({
 				pressed && !disabled && s.pressed,
 			]}
 		>
-			<Text
-				style={[s.actionLabel, tone === "light" && { color: color.midnight }]}
-			>
+			<Text style={[s.actionLabel, tone === "light" && s.secondaryLabel]}>
 				{label}
 			</Text>
 		</Pressable>
@@ -79,6 +77,8 @@ export function Field({
 					onChangeText={change}
 					onFocus={() => setFocused(true)}
 					onBlur={() => setFocused(false)}
+					keyboardAppearance="dark"
+					selectionColor={color.focus}
 					secureTextEntry={secret && !revealed}
 					multiline={multiline}
 					maxLength={maxLength}
@@ -115,7 +115,7 @@ export const s = StyleSheet.create({
 		flexDirection: "row",
 		alignItems: "center",
 		borderWidth: 1,
-		borderColor: color.line,
+		borderColor: color.controlLine,
 		borderRadius: 9,
 		backgroundColor: color.panel,
 	},
@@ -145,9 +145,10 @@ export const s = StyleSheet.create({
 		alignItems: "center",
 	},
 	secondary: { backgroundColor: color.soft },
-	secondaryHover: { backgroundColor: color.sand },
-	actionHover: { backgroundColor: color.midnight },
+	secondaryHover: { backgroundColor: color.softHover },
+	actionHover: { backgroundColor: color.accentHover },
 	disabled: { opacity: 0.48 },
 	pressed: { opacity: 0.78 },
-	actionLabel: { color: color.panel, fontWeight: "700", fontSize: 16 },
+	secondaryLabel: { color: color.ink },
+	actionLabel: { color: color.onAccent, fontWeight: "700", fontSize: 16 },
 });

@@ -217,7 +217,7 @@ export default function Workspace({
 			)}
 			{!!error && (
 				<Card>
-					<Text accessibilityLiveRegion="polite" style={t.body}>
+					<Text style={t.body} accessibilityLiveRegion="polite">
 						{error}
 					</Text>
 					{!ready && (
@@ -292,7 +292,9 @@ export default function Workspace({
 						<>
 							<Text style={s.brand}>Recommended mentors</Text>
 							{scores.length === 0 ? (
-								<Text>No approved mentors with open places.</Text>
+								<Text style={t.body}>
+									No approved mentors with open places.
+								</Text>
 							) : (
 								<>
 									<Field
@@ -314,11 +316,11 @@ export default function Workspace({
 										<Text style={s.brand}>
 											{o.full_name} · {m.score}%
 										</Text>
-										<Text>
+										<Text style={t.body}>
 											{o.scholarship} · {o.biography}
 										</Text>
 										{m.breakdown.map((b) => (
-											<Text key={b.factor}>
+											<Text key={b.factor} style={t.body}>
 												{b.factor} · {b.points.toFixed(1)} / {b.weight}
 												{b.missing ? " · missing information" : ""}
 											</Text>
@@ -371,11 +373,13 @@ export default function Workspace({
 						</>
 					)}
 					<Text style={s.brand}>Your mentorships</Text>
-					{!cases.length && <Text>No mentorship requests yet.</Text>}
+					{!cases.length && (
+						<Text style={t.body}>No mentorship requests yet.</Text>
+					)}
 					{cases.map((c) => (
 						<Card key={c.id}>
 							<Text style={s.label}>{c.goal}</Text>
-							<Text>
+							<Text style={t.body}>
 								{c.status}
 								{c.end_at ? " · Ends " + c.end_at.slice(0, 10) : ""}
 							</Text>
@@ -419,7 +423,7 @@ export default function Workspace({
 						<>
 							<Text style={s.brand}>Conversation</Text>
 							{messages.map((m) => (
-								<Text key={m.id}>
+								<Text key={m.id} style={t.body}>
 									{m.sender_id === id ? "You" : "Peer"} · {m.body}
 								</Text>
 							))}

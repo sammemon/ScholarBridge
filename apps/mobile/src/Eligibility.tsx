@@ -36,7 +36,9 @@ export default function Eligibility() {
 					))}
 					{degree === "Final year" && (
 						<>
-							<Text>Will you graduate before the programme starts?</Text>
+							<Text style={s.body}>
+								Will you graduate before the programme starts?
+							</Text>
 							{(["Yes", "No", "Unknown"] as const).map((k) => (
 								<Action
 									key={k}
@@ -47,7 +49,7 @@ export default function Eligibility() {
 						</>
 					)}
 					<Text style={s.brand}>{assessment.status}</Text>
-					<Text>
+					<Text style={s.body}>
 						{assessment.reason} {assessment.next}
 					</Text>
 				</>

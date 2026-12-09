@@ -16,7 +16,7 @@ const icons: Record<Tab, [IconName, IconName]> = {
 export function Mark({ size = 34 }: { size?: number }) {
 	return (
 		<View style={[t.mark, { width: size, height: size }]}>
-			<Ionicons name="school" size={size * 0.55} color={color.panel} />
+			<Ionicons name="school" size={size * 0.55} color={color.onAccent} />
 		</View>
 	);
 }
@@ -250,14 +250,14 @@ export const t = StyleSheet.create({
 		borderColor: color.line,
 		gap: 10,
 	},
-	dark: { backgroundColor: color.midnight, borderColor: color.midnight },
+	dark: { backgroundColor: color.midnight, borderColor: color.darkLine },
 	cardTitle: {
 		color: color.ink,
 		fontSize: 19,
 		fontWeight: "800",
 		letterSpacing: -0.35,
 	},
-	light: { color: color.panel },
+	light: { color: color.ink },
 	lightBody: { color: color.onDarkMuted, fontSize: 14, lineHeight: 21 },
 	link: {
 		paddingVertical: 9,

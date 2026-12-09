@@ -127,6 +127,8 @@ const layout = StyleSheet.create({
 		maxHeight: "96%",
 		borderRadius: 27,
 		backgroundColor: color.panel,
+		borderColor: color.line,
+		borderWidth: 1,
 		elevation: 16,
 		shadowColor: color.midnight,
 		shadowOpacity: 0.24,

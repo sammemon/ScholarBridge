@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Text, Linking, View, Switch } from "react-native";
 import { apiBaseUrl, db } from "./client";
 import { Action, Field, s } from "./ui";
+import { color } from "./palette";
 type Reply = {
 	id: string;
 	guidance: string;
@@ -84,6 +85,8 @@ export default function AssistantPanel({
 							accessibilityLabel="Include my scholarship profile"
 							value={useProfile}
 							onValueChange={setUseProfile}
+							trackColor={{ false: color.controlLine, true: color.accent }}
+							thumbColor={useProfile ? color.onAccent : color.ink}
 						/>
 					</View>
 					<Text style={t.body}>
@@ -98,7 +101,7 @@ export default function AssistantPanel({
 				disabled={!apiBaseUrl || busy || !question.trim()}
 				onPress={ask}
 			/>
-			<Text>
+			<Text style={t.body}>
 				{message ||
 					(!apiBaseUrl
 						? "AI guidance will be available when the ScholarBridge API is online."
@@ -107,7 +110,7 @@ export default function AssistantPanel({
 			{reply && (
 				<>
 					<Text style={s.body}>{reply.guidance}</Text>
-					<Text>{reply.uncertainty}</Text>
+					<Text style={t.body}>{reply.uncertainty}</Text>
 					{reply.sources.map((v) => (
 						<Action
 							key={v.id}

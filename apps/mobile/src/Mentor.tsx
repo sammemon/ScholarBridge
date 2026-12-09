@@ -100,7 +100,9 @@ export default function Mentor({ userId }: { userId: string }) {
 					/>
 				</>
 			)}
-			<Text accessibilityLiveRegion="polite">{note}</Text>
+			<Text style={s.body} accessibilityLiveRegion="polite">
+				{note}
+			</Text>
 		</>
 	);
 }
