@@ -69,7 +69,7 @@ export default function MemberHome(props: Props) {
 						}}
 					>
 						<View style={{ flex: 1, gap: 4 }}>
-							<Text style={[t.eyebrow, { color: color.lime }]}>
+							<Text style={[t.eyebrow, { color: color.sand }]}>
 								{student ? "APPLICATION WORKSPACE" : "MENTOR WORKSPACE"}
 							</Text>
 							<Text style={[t.cardTitle, t.light, { fontSize: 23 }]}>
@@ -78,7 +78,7 @@ export default function MemberHome(props: Props) {
 						</View>
 						<IconTile
 							icon={student ? "flag-outline" : "people-outline"}
-							tint="lime"
+							tint="sand"
 						/>
 					</View>
 					{student &&
@@ -94,7 +94,7 @@ export default function MemberHome(props: Props) {
 									style={{
 										height: 7,
 										borderRadius: 7,
-										backgroundColor: "#4A4277",
+										backgroundColor: color.darkLine,
 									}}
 								>
 									<View
@@ -102,7 +102,7 @@ export default function MemberHome(props: Props) {
 											width: `${percent}%`,
 											height: 7,
 											borderRadius: 7,
-											backgroundColor: color.lime,
+											backgroundColor: color.sand,
 										}}
 									/>
 								</View>
@@ -120,7 +120,7 @@ export default function MemberHome(props: Props) {
 						) : (
 							<ActivityIndicator
 								accessibilityLabel="Loading preparation progress"
-								color={color.lime}
+								color={color.sand}
 							/>
 						))}
 					{mentor && (

@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ComponentProps, ReactNode } from "react";
+import type { ControlState } from "./EntryDesign";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { color } from "./palette";
 
@@ -61,7 +62,10 @@ export function Shell({
 							accessibilityLabel={item}
 							accessibilityState={{ selected }}
 							onPress={() => change(item)}
-							style={t.tab}
+							style={({ pressed, hovered }: ControlState) => [
+								t.tab,
+								(pressed || hovered) && t.active,
+							]}
 						>
 							<View style={[t.tabPill, selected && t.active]}>
 								<Ionicons
@@ -108,17 +112,17 @@ export function Card({
 }
 export function IconTile({
 	icon,
-	tint = "violet",
+	tint = "soft",
 }: {
 	icon: IconName;
-	tint?: "violet" | "lime";
+	tint?: "soft" | "sand";
 }) {
 	return (
-		<View style={[t.tile, tint === "lime" && { backgroundColor: color.lime }]}>
+		<View style={[t.tile, tint === "sand" && { backgroundColor: color.sand }]}>
 			<Ionicons
 				name={icon}
 				size={20}
-				color={tint === "lime" ? color.navy : color.accent}
+				color={tint === "sand" ? color.midnight : color.accent}
 			/>
 		</View>
 	);
@@ -139,7 +143,10 @@ export function MenuRow({
 			accessibilityRole="button"
 			accessibilityLabel={title}
 			onPress={onPress}
-			style={({ pressed }) => [t.menu, pressed && t.active]}
+			style={({ pressed, hovered, focused }: ControlState) => [
+				t.menu,
+				(pressed || hovered || focused) && t.active,
+			]}
 		>
 			<IconTile icon={icon} />
 			<View style={{ flex: 1, gap: 3 }}>
@@ -181,7 +188,7 @@ export const t = StyleSheet.create({
 		fontWeight: "800",
 		letterSpacing: 1,
 		color: color.accent,
-		backgroundColor: color.lavender,
+		backgroundColor: color.soft,
 		borderRadius: 20,
 		paddingHorizontal: 10,
 		paddingVertical: 6,
@@ -218,7 +225,7 @@ export const t = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "center",
 	},
-	active: { backgroundColor: color.lavender },
+	active: { backgroundColor: color.soft },
 	tabLabel: { color: color.subtle, fontSize: 12, fontWeight: "700" },
 	tabOn: { color: color.accent },
 	eyebrow: {
@@ -243,7 +250,7 @@ export const t = StyleSheet.create({
 		borderColor: color.line,
 		gap: 10,
 	},
-	dark: { backgroundColor: color.navy, borderColor: color.navy },
+	dark: { backgroundColor: color.midnight, borderColor: color.midnight },
 	cardTitle: {
 		color: color.ink,
 		fontSize: 19,
@@ -251,7 +258,7 @@ export const t = StyleSheet.create({
 		letterSpacing: -0.35,
 	},
 	light: { color: color.panel },
-	lightBody: { color: color.violetText, fontSize: 14, lineHeight: 21 },
+	lightBody: { color: color.onDarkMuted, fontSize: 14, lineHeight: 21 },
 	link: {
 		paddingVertical: 9,
 		color: color.accent,
@@ -269,12 +276,12 @@ export const t = StyleSheet.create({
 		borderColor: color.line,
 		backgroundColor: color.panel,
 	},
-	selected: { backgroundColor: color.lavender, borderColor: color.lavender },
+	selected: { backgroundColor: color.soft, borderColor: color.soft },
 	tile: {
 		width: 40,
 		height: 40,
 		borderRadius: 13,
-		backgroundColor: color.lavender,
+		backgroundColor: color.soft,
 		alignItems: "center",
 		justifyContent: "center",
 	},

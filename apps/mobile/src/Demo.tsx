@@ -87,7 +87,7 @@ export default function Demo({ exit }: { exit: () => void }) {
 								borderRadius: 18,
 								alignItems: "center",
 								justifyContent: "center",
-								backgroundColor: color.lavender,
+								backgroundColor: color.soft,
 							}}
 						>
 							<Text style={{ color: color.accent, fontWeight: "800" }}>AI</Text>
@@ -103,25 +103,29 @@ export default function Demo({ exit }: { exit: () => void }) {
 							}}
 						>
 							<View style={{ flex: 1, gap: 5 }}>
-								<Text style={[t.eyebrow, { color: color.lime }]}>
+								<Text style={[t.eyebrow, { color: color.sand }]}>
 									YOUR APPLICATION PLAN
 								</Text>
 								<Text style={[t.cardTitle, t.light, { fontSize: 23 }]}>
 									Master’s in Europe
 								</Text>
 							</View>
-							<IconTile icon="flag-outline" tint="lime" />
+							<IconTile icon="flag-outline" tint="sand" />
 						</View>
 						<View
 							accessibilityRole="progressbar"
 							accessibilityValue={{ min: 0, max: tasks.length, now: count }}
-							style={{ height: 7, backgroundColor: "#4A4277", borderRadius: 8 }}
+							style={{
+								height: 7,
+								backgroundColor: color.darkLine,
+								borderRadius: 8,
+							}}
 						>
 							<View
 								style={{
 									width: `${(count / tasks.length) * 100}%`,
 									height: 7,
-									backgroundColor: color.lime,
+									backgroundColor: color.sand,
 									borderRadius: 8,
 								}}
 							/>
@@ -395,7 +399,7 @@ export default function Demo({ exit }: { exit: () => void }) {
 			{tab === "Profile" && (
 				<>
 					<Card dark>
-						<IconTile icon="person-outline" tint="lime" />
+						<IconTile icon="person-outline" tint="sand" />
 						<Text style={[t.cardTitle, t.light, { fontSize: 26 }]}>
 							Amina Iqbal
 						</Text>

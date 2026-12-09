@@ -1,11 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-	ActivityIndicator,
-	Linking,
-	Pressable,
-	Text,
-	View,
-} from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import {
 	rank,
 	type Traits,
@@ -15,7 +9,6 @@ import {
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Card, IconTile, t } from "./Shell";
 import { color } from "./palette";
-import Eligibility from "./Eligibility";
 import { db } from "./client";
 import { Action, Field, s } from "./ui";
 type Offer = {
@@ -29,14 +22,6 @@ type Offer = {
 };
 type Case = { id: string; goal: string; status: string; end_at: string | null };
 type Task = { id: string; title: string; done: boolean };
-type Scholarship = {
-	id: string;
-	title: string;
-	degree: string;
-	requirements: string;
-	checked_on: string;
-	source: string;
-};
 const guidance: Record<Factor, string> = {
 	scholarship: "Target scholarships",
 	field: "Academic field",
@@ -84,9 +69,7 @@ export default function Workspace({
 		[capacity, setCapacity] = useState("1"),
 		[accept, setAccept] = useState(false),
 		[traits, setTraits] = useState<Record<string, string>>({});
-	const [tasks, setTasks] = useState<Task[]>([]),
-		[catalog, setCatalog] = useState<Scholarship[]>([]),
-		[query, setQuery] = useState("");
+	const [tasks, setTasks] = useState<Task[]>([]);
 	useEffect(() => {
 		let live = true;
 		setReady(false);
@@ -153,15 +136,6 @@ export default function Workspace({
 						.order("title"),
 				);
 				if (live) setTasks(items || []);
-			} else {
-				const items = check(
-					await db!
-						.from("scholarships")
-						.select("*")
-						.eq("published", true)
-						.order("title"),
-				);
-				if (live) setCatalog(items || []);
 			}
 			if (live) setReady(true);
 		})().catch((e) => {
@@ -233,10 +207,6 @@ export default function Workspace({
 		prefs,
 		offers.map((o) => ({ ...o, accepting: true, status: "approved" })),
 	);
-	const search = query.trim().toLowerCase();
-	const filteredCatalog = catalog.filter((item) =>
-		(item.title + " " + item.degree).toLowerCase().includes(search),
-	);
 	return (
 		<>
 			{!ready && !error && (
@@ -254,52 +224,6 @@ export default function Workspace({
 						<Action label="Retry" onPress={() => refresh((x) => x + 1)} />
 					)}
 				</Card>
-			)}
-			{ready && section === "Scholarships" && (
-				<>
-					<Field label="Search scholarships" value={query} change={setQuery} />
-					{filteredCatalog.length === 0 && (
-						<Card>
-							<IconTile icon="search-outline" />
-							<Text style={t.cardTitle}>
-								{query.trim()
-									? "No matching scholarships"
-									: "No scholarships published yet"}
-							</Text>
-							<Text style={t.body}>
-								{query.trim()
-									? "Try a shorter search or a degree name."
-									: "Published opportunities will appear here."}
-							</Text>
-						</Card>
-					)}
-					{filteredCatalog.map((item) => (
-						<Card key={item.id}>
-							<View
-								style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
-							>
-								<IconTile icon="school-outline" />
-								<Text style={[t.cardTitle, { flex: 1 }]}>{item.title}</Text>
-							</View>
-							<Text style={t.eyebrow}>
-								{item.degree} · Checked {item.checked_on}
-							</Text>
-							<Text style={t.body}>{item.requirements}</Text>
-							{item.source.endsWith("/erasmus-mundus-joint-masters") && (
-								<Eligibility />
-							)}
-							<Action
-								tone="light"
-								label="View official requirements"
-								onPress={() => {
-									Linking.openURL(item.source).catch((e) =>
-										setError(String(e)),
-									);
-								}}
-							/>
-						</Card>
-					))}
-				</>
 			)}
 			{ready && section === "Preparation" && (
 				<>

@@ -75,3 +75,9 @@ Mobile, API and admin type checking passed locally.
 A dedicated ScholarBridge project is active on the CampusConnect free plan in Mumbai. The original eight migrations and the anonymous RPC permissions migration were applied. Public client configuration is set in ignored local environment files and as Android build variables. A rolled-back live database check created a student profile, saved a draft, checked another student's isolation, and confirmed one published scholarship and two private evidence buckets. No fixture accounts were retained.
 
 Public confirmation emails require custom SMTP. Hosting and configuring the AI API is a separate production step. Keep the existing downloadable offline demo available while testing the connected build.
+
+## Version 0.5.0 application plan and mobile redesign
+
+The hosted ScholarBridge database contains four published funding entries with official sources. The application tracker persists a student's saved programme, target date, and status. Hosted verification covered owner writes and read isolation from another student in a rolled-back transaction. The focused database regression also covers duplicate saves, unpublished entries, invalid status values, and mentor and administrator isolation. npm test passed 19 tests.
+
+The native app now uses forest green, warm ivory, and gold across the welcome, account chooser, role and credentials steps, onboarding, and signed-in workspaces. The account screens use distinct role and credential steps with password visibility controls. Type checking passed. A mobile-width browser check using fixture Auth and Data API responses exercised role selection, masked passwords, code entry, and plan saves, status changes, date validation, and removal. Physical Android installation, production signing, hosted API and live AI credentials remain release dependencies.

@@ -8,9 +8,9 @@ Muhammad Faiz Jhatial (23CS020), Sohail Ahmed Memon (23CS066), and Moiz Ahmed (2
 
 ## Download for Android
 
-[Download ScholarBridge 0.3.1 for Android](https://github.com/sammemon/ScholarBridge/releases/download/v0.3.1-preview/ScholarBridge-0.3.1-Android-arm64.apk) or open [GitHub Releases](https://github.com/sammemon/ScholarBridge/releases) and select the APK under **Assets**. The APK targets arm64 Android phones.
+Open [GitHub Releases](https://github.com/sammemon/ScholarBridge/releases) and download the APK under **Assets**. The connected builds target arm64 Android phones and use the hosted ScholarBridge Supabase project for account access, verification, and application tracking.
 
-Open the APK on your phone and follow the Android installation prompts. To explore the app, tap **Try the student demo**. The preview includes the account dialog and student and mentor questionnaires. Live registration and document submission need a configured backend.
+The GitHub preview builds use a development signing key. See [deployment](docs/DEPLOYMENT.md) for the separate distribution workflow and production signing requirements.
 
 ## Run locally
 
@@ -24,7 +24,7 @@ Follow the [email setup guide](docs/EMAIL_SETUP.md) to configure Supabase SMTP a
 
 ## Implementation and verification
 
-The mobile app uses Expo Router, React Native, SecureStore, and Supabase. Express verifies bearer tokens with Supabase Auth. PostgreSQL handles role enforcement, verification decisions, message visibility, task ownership, and mentorship transitions. The React dashboard provides a mentor review queue. The AI API sends a consenting user's question and official scholarship records to a configured provider. The development catalogue contains a source-linked Erasmus Mundus programme family overview.
+The mobile app uses Expo Router, React Native, SecureStore, and Supabase. Express verifies bearer tokens with Supabase Auth. PostgreSQL handles role enforcement, verification decisions, message visibility, task ownership, and mentorship transitions. The React dashboard provides a mentor review queue. The AI API sends a consenting user's question and official scholarship records to a configured provider. The live catalogue links to Erasmus Mundus, DAAD EPOS, Stipendium Hungaricum for Pakistan, and France Excellence Eiffel. Students can save programmes and track personal target dates and application status in Plan.
 
 Run `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build`. An Expo Android export contains JavaScript and assets. EAS must build the signed installable application separately.
 

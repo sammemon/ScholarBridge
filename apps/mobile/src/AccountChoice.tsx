@@ -120,7 +120,7 @@ const layout = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "center",
 	},
-	backdrop: { backgroundColor: "#110D35B0" },
+	backdrop: { backgroundColor: color.scrim },
 	dialog: {
 		width: "100%",
 		maxWidth: 456,
@@ -128,7 +128,7 @@ const layout = StyleSheet.create({
 		borderRadius: 27,
 		backgroundColor: color.panel,
 		elevation: 16,
-		shadowColor: "#0A0629",
+		shadowColor: color.midnight,
 		shadowOpacity: 0.24,
 		shadowRadius: 24,
 		shadowOffset: { width: 0, height: 14 },
@@ -145,7 +145,7 @@ const layout = StyleSheet.create({
 		borderRadius: 17,
 		alignItems: "center",
 		justifyContent: "center",
-		backgroundColor: color.lavender,
+		backgroundColor: color.soft,
 	},
 	close: {
 		width: 44,
@@ -155,7 +155,7 @@ const layout = StyleSheet.create({
 		justifyContent: "center",
 		backgroundColor: color.canvas,
 	},
-	closePressed: { backgroundColor: color.lavender },
+	closePressed: { backgroundColor: color.soft },
 	title: {
 		color: color.ink,
 		fontSize: 30,

@@ -142,3 +142,31 @@ it('validates matching data and requires a recorded review reason', async () => 
  await login(admin);
  await expect(db.exec("update mentor_applications set status='rejected',reason='  '")).rejects.toThrow();
 });
+
+it("keeps scholarship application plans private and accepts only published entries", async () => {
+	await db.exec("reset role");
+	const unpublished = (await db.query<{ id: string }>(
+		"insert into scholarships(title,degree,requirements,source,checked_on) values('Unpublished test','Master','test','https://example.invalid',current_date) returning id",
+	)).rows[0].id;
+	await login(student);
+	const catalogue = await db.query<{ id: string }>("select id from scholarships order by title");
+	expect(catalogue.rows).toHaveLength(4);
+	const id = catalogue.rows[0].id;
+	await db.query("insert into scholarship_applications(scholarship_id) values($1) on conflict (user_id,scholarship_id) do nothing", [id]);
+	await db.query("insert into scholarship_applications(scholarship_id) values($1) on conflict (user_id,scholarship_id) do nothing", [id]);
+	await expect(db.query("insert into scholarship_applications(scholarship_id) values($1)", [unpublished])).rejects.toThrow();
+	await expect(db.query("update scholarship_applications set status='unrecognized' where scholarship_id=$1", [id])).rejects.toThrow();
+	await expect(db.query("update scholarship_applications set user_id=$1 where scholarship_id=$2", [other,id])).rejects.toThrow();
+	await db.query("update scholarship_applications set status='preparing',target_date='2027-02-15' where scholarship_id=$1", [id]);
+	expect((await db.query("select status,target_date::text from scholarship_applications")).rows).toEqual([{ status:"preparing",target_date:"2027-02-15" }]);
+	await login(other);
+	expect((await db.query("select * from scholarship_applications")).rows).toEqual([]);
+	expect((await db.query("delete from scholarship_applications where scholarship_id=$1 returning scholarship_id", [id])).rows).toEqual([]);
+	await login(mentor);
+	await expect(db.query("insert into scholarship_applications(scholarship_id) values($1)", [id])).rejects.toThrow();
+	await login(admin);
+	expect((await db.query("select * from scholarship_applications")).rows).toEqual([]);
+	await login(student);
+	await db.query("delete from scholarship_applications where scholarship_id=$1", [id]);
+	expect((await db.query("select * from scholarship_applications")).rows).toEqual([]);
+});

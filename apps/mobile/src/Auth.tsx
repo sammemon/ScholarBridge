@@ -10,6 +10,7 @@ import {
 	EntryHeading,
 	Reveal,
 	RolePicker,
+	EntrySteps,
 	entry,
 } from "./EntryDesign";
 import SupportContact from "./SupportContact";
@@ -37,14 +38,16 @@ export default function Auth({
 		[email, setEmail] = useState(""),
 		[pass, setPass] = useState(""),
 		[code, setCode] = useState(""),
-		[role, setRole] = useState<OnboardingRole>("student"),
+		[role, setRole] = useState<OnboardingRole>(),
 		[message, setMessage] = useState(""),
 		[busy, setBusy] = useState(false);
 	const [preview, setPreview] = useState(false);
+	const [accountDetails, setAccountDetails] = useState(false);
 	const verifying = mode === "Verify email" || mode === "Verify recovery code";
 
 	function changeMode(next: Mode) {
 		setMode(next);
+		if (next === "Register") setAccountDetails(false);
 		setCode("");
 		setMessage("");
 		onStepChange?.();
@@ -91,6 +94,7 @@ export default function Auth({
 		setMessage("");
 		try {
 			if (mode === "Register") {
+				if (!role) throw new Error("Choose an account type first.");
 				if (!name.trim()) throw new Error("Enter your full name.");
 				if (pass.length < 8)
 					throw new Error("Use at least 8 characters for your password.");
@@ -133,7 +137,7 @@ export default function Auth({
 			setBusy(false);
 		}
 	}
-	if (preview)
+	if (preview && role)
 		return (
 			<EntryFrame>
 				<EntryBack
@@ -152,72 +156,108 @@ export default function Auth({
 			</EntryFrame>
 		);
 	const register = mode === "Register";
-	const showCredentials = db || !register;
-	const title = register ? "Create an account" : mode;
-	const summary = register
-		? "Select a role to start your ScholarBridge application."
-		: mode === "Sign in"
-			? "Continue to your scholarship workspace."
-			: mode === "Verify email"
-				? "Enter the confirmation code we emailed you to finish signing up."
-				: mode === "Verify recovery code"
-					? "Enter the code from your password reset email."
-					: "Enter your email address to request a password reset code.";
+	const choosing = register && !accountDetails;
+	const title = choosing
+		? "Choose your account type"
+		: register
+			? "Set up your account"
+			: mode;
+	const summary = choosing
+		? "Choose the workspace that fits what you’re here to do."
+		: register
+			? "Use a university or personal email you can access."
+			: mode === "Sign in"
+				? "Sign in to your ScholarBridge workspace."
+				: mode === "Verify email"
+					? "Enter the confirmation code sent to your email."
+					: mode === "Verify recovery code"
+						? "Enter the code from your password reset email."
+						: "We’ll email you a code to reset your password.";
+
+	function showDetails() {
+		if (!role) return;
+		setMessage("");
+		if (db) setAccountDetails(true);
+		else setPreview(true);
+		onStepChange?.();
+	}
 	return (
 		<EntryFrame>
-			{back && <EntryBack label="Welcome" onPress={back} />}
-			<Reveal key={mode}>
+			{register && accountDetails ? (
+				<EntryBack
+					label="Account type"
+					onPress={() => {
+						if (busy) return;
+						setAccountDetails(false);
+						setMessage("");
+						onStepChange?.();
+					}}
+				/>
+			) : (
+				back && <EntryBack label="Welcome" onPress={back} />
+			)}
+			<Reveal
+				key={register ? (choosing ? "Account type" : "Account details") : mode}
+			>
+				{(register || mode === "Verify email") && (
+					<EntrySteps step={choosing ? 0 : register ? 1 : 2} />
+				)}
 				<EntryHeading
 					icon={
 						register
 							? "person-add-outline"
 							: mode === "Sign in"
 								? "log-in-outline"
-								: "lock-open-outline"
+								: "mail-outline"
 					}
-					label={register ? "ACCOUNT SETUP" : "SCHOLARBRIDGE ACCOUNT"}
 					title={title}
 					summary={summary}
 				/>
 				<View style={entry.surface}>
-					{register && (
+					{choosing && (
 						<>
-							<View style={{ gap: 3 }}>
-								<Text style={t.cardTitle}>How will you use ScholarBridge?</Text>
-								<Text style={t.body}>
-									Choose the role that fits how you want to use the app.
-								</Text>
-							</View>
 							<RolePicker value={role} change={setRole} />
-							{db && <Field label="Full name" value={name} change={setName} />}
-							{!db && (
+							<Action
+								label={db ? "Continue" : "Preview the onboarding form"}
+								disabled={!role}
+								onPress={showDetails}
+							/>
+						</>
+					)}
+					{!choosing && (
+						<>
+							{register && (
 								<>
-									<Text style={t.body}>
-										Preview the questions for this role. Live account creation
-										needs the connected backend.
-									</Text>
-									<Action
-										label="Preview the onboarding form"
-										onPress={() => {
-											setPreview(true);
-											onStepChange?.();
-										}}
+									<View style={entry.selectionSummary}>
+										<Text style={t.eyebrow}>
+											{role === "mentor" ? "Mentor account" : "Student account"}
+										</Text>
+										<Text style={t.body}>
+											{role === "mentor"
+												? "After confirming your email, you’ll add your scholarship experience and submit award evidence for review."
+												: "After confirming your email, you’ll add your education, scholarship goals, and student verification details."}
+										</Text>
+									</View>
+									<Field
+										label="Full name"
+										value={name}
+										change={setName}
+										maxLength={160}
 									/>
 								</>
 							)}
-						</>
-					)}
-					{showCredentials && (
-						<>
-							{register && (
-								<Text style={t.body}>
-									Use a university or personal email you can access. You’ll
-									review your profile and submit evidence after confirming it.
-								</Text>
-							)}
 							<Field label="Email address" value={email} change={setEmail} />
 							{(register || mode === "Sign in") && (
-								<Field label="Password" value={pass} change={setPass} secret />
+								<Field
+									label="Password"
+									value={pass}
+									change={setPass}
+									secret
+									allowReveal
+								/>
+							)}
+							{register && (
+								<Text style={t.body}>Use at least eight characters.</Text>
 							)}
 							{verifying && (
 								<Field
@@ -267,7 +307,7 @@ export default function Auth({
 								(option) =>
 									option !== mode &&
 									(option !== "Verify email" || (db && mode === "Sign in")) &&
-									(option !== "Forgot password" || db),
+									(option !== "Forgot password" || (db && mode === "Sign in")),
 							)
 							.map((option) => (
 								<Text

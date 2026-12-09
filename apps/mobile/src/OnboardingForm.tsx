@@ -7,7 +7,13 @@ import {
 	useWindowDimensions,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { EntryFrame, EntryHeading, Reveal, entry } from "./EntryDesign";
+import {
+	EntryFrame,
+	EntryHeading,
+	Reveal,
+	entry,
+	type ControlState,
+} from "./EntryDesign";
 import { color } from "./palette";
 import { IconTile, t } from "./Shell";
 import { Action, Field } from "./ui";
@@ -229,7 +235,7 @@ export default function OnboardingForm({
 									? "compass-outline"
 									: "ribbon-outline"
 					}
-					label={`${role === "student" ? "STUDENT" : "MENTOR"} · STEP ${stage + 1} OF 3`}
+					label={role === "student" ? "STUDENT PROFILE" : "MENTOR PROFILE"}
 					title={section?.title ?? "Verify your profile"}
 					summary={
 						section?.summary ??
@@ -266,10 +272,10 @@ export default function OnboardingForm({
 																accessibilityState={{ checked: selected }}
 																aria-checked={selected}
 																onPress={() => change(question.label, option)}
-																style={({ pressed }) => [
+																style={({ pressed, hovered }: ControlState) => [
 																	form.option,
 																	selected && form.optionSelected,
-																	pressed && form.touched,
+																	(pressed || hovered) && form.touched,
 																]}
 															>
 																<Ionicons
@@ -410,7 +416,7 @@ export default function OnboardingForm({
 const form = StyleSheet.create({
 	progress: { flexDirection: "row", gap: 8 },
 	progressItem: { flex: 1, gap: 5 },
-	segment: { height: 4, borderRadius: 4, backgroundColor: "#E1DDF1" },
+	segment: { height: 4, borderRadius: 4, backgroundColor: color.line },
 	segmentOn: { backgroundColor: color.accent },
 	stepLabel: { fontSize: 11, fontWeight: "600", color: color.subtle },
 	stepOn: { fontWeight: "800", color: color.accent },
@@ -436,8 +442,8 @@ const form = StyleSheet.create({
 		alignItems: "center",
 		gap: 5,
 	},
-	optionSelected: { backgroundColor: "#F5F2FF", borderColor: "#8878E2" },
-	touched: { backgroundColor: color.lavender },
+	optionSelected: { backgroundColor: color.soft, borderColor: color.focus },
+	touched: { backgroundColor: color.soft },
 	optionText: { fontSize: 12, fontWeight: "700", color: color.subtle },
 	optionTextSelected: { color: color.accent },
 	help: { fontSize: 12, lineHeight: 18, color: color.subtle },
@@ -447,11 +453,11 @@ const form = StyleSheet.create({
 		alignItems: "flex-start",
 		padding: 13,
 		borderRadius: 16,
-		backgroundColor: "#F5F2FF",
+		backgroundColor: color.soft,
 	},
 	error: {
-		color: "#9C254B",
-		backgroundColor: "#FFF1F5",
+		color: color.danger,
+		backgroundColor: color.dangerSoft,
 		padding: 10,
 		borderRadius: 10,
 		fontSize: 13,

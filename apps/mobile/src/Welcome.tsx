@@ -1,12 +1,37 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Mark, type IconName } from "./Shell";
+import {
+	Platform,
+	Pressable,
+	ScrollView,
+	StyleSheet,
+	Text,
+	View,
+	useWindowDimensions,
+} from "react-native";
+import { Reveal, type ControlState } from "./EntryDesign";
+import { Brand, type IconName } from "./Shell";
 import { color } from "./palette";
-const stops: { icon: IconName; label: string }[] = [
-	{ icon: "compass-outline", label: "Discover" },
-	{ icon: "people-outline", label: "Connect" },
-	{ icon: "flag-outline", label: "Prepare" },
+
+const actions: { icon: IconName; title: string; description: string }[] = [
+	{
+		icon: "compass-outline",
+		title: "Find funding",
+		description:
+			"Browse European scholarships and check the official requirements.",
+	},
+	{
+		icon: "people-outline",
+		title: "Meet a mentor",
+		description: "Get guidance from someone who has earned a scholarship.",
+	},
+	{
+		icon: "bookmark-outline",
+		title: "Build your plan",
+		description:
+			"Save programmes, set target dates, and track each application.",
+	},
 ];
+
 export default function Welcome({
 	signIn,
 	demo,
@@ -14,177 +39,185 @@ export default function Welcome({
 	signIn: () => void;
 	demo?: () => void;
 }) {
+	const { width } = useWindowDimensions();
+	const wide = width >= 880;
 	return (
 		<ScrollView
-			style={w.viewport}
-			contentContainerStyle={w.content}
+			style={styles.viewport}
+			contentContainerStyle={styles.content}
 			keyboardShouldPersistTaps="handled"
 		>
-			<View style={w.screen}>
-				<View style={w.brand}>
-					<Mark />
-					<Text style={w.wordmark}>ScholarBridge</Text>
-				</View>
-				<View style={w.hero}>
-					<View accessible={false} style={w.ringLarge} />
-					<View accessible={false} style={w.ringSmall} />
-					<View style={w.route}>
-						{stops.map((stop, index) => (
-							<View key={stop.label} style={w.stop}>
-								<View style={[w.stopIcon, index === 2 && w.arrival]}>
+			<View style={styles.screen}>
+				<Brand />
+				<View style={[styles.center, wide && styles.wide]}>
+					<View style={styles.intro}>
+						<Reveal>
+							<View style={styles.line} />
+							<Text
+								accessibilityRole="header"
+								style={[styles.title, wide && styles.wideTitle]}
+							>
+								Your path to{"\n"}studying in Europe.
+							</Text>
+							<Text style={styles.description}>
+								Find funded degrees, connect with verified peer mentors, and
+								prepare your scholarship applications.
+							</Text>
+							<View style={styles.actions}>
+								<Pressable
+									accessibilityRole="button"
+									style={({ pressed, hovered, focused }: ControlState) => [
+										styles.primary,
+										(hovered || focused) && styles.primaryHover,
+										pressed && styles.pressed,
+									]}
+									onPress={signIn}
+								>
+									<Text style={styles.primaryText}>Get started</Text>
 									<Ionicons
-										name={stop.icon}
-										size={21}
-										color={index === 2 ? color.navy : color.panel}
+										name="arrow-forward"
+										size={20}
+										color={color.panel}
 									/>
+								</Pressable>
+								{demo && (
+									<Pressable
+										accessibilityRole="button"
+										onPress={demo}
+										style={({ pressed, hovered, focused }: ControlState) => [
+											styles.secondary,
+											(hovered || focused) && styles.secondaryHover,
+											pressed && styles.pressed,
+										]}
+									>
+										<Text style={styles.secondaryText}>
+											Try the student demo
+										</Text>
+									</Pressable>
+								)}
+							</View>
+						</Reveal>
+					</View>
+					<View style={styles.guide}>
+						{actions.map((item, index) => (
+							<View
+								key={item.title}
+								style={[styles.step, index > 0 && styles.divider]}
+							>
+								<View style={styles.icon}>
+									<Ionicons name={item.icon} size={20} color={color.sand} />
 								</View>
-								<Text style={w.stopLabel}>{stop.label}</Text>
+								<View style={styles.stepCopy}>
+									<Text style={styles.stepTitle}>{item.title}</Text>
+									<Text style={styles.stepDescription}>{item.description}</Text>
+								</View>
 							</View>
 						))}
 					</View>
-					<Text style={w.category}>EUROPEAN SCHOLARSHIPS</Text>
-					<Text accessibilityRole="header" style={w.heroTitle}>
-						Study in Europe.{"\n"}Make a plan.
-					</Text>
-					<Text style={w.description}>
-						Find funded programmes, meet peer mentors, and prepare your next
-						application in one place.
-					</Text>
-				</View>
-				<View style={w.actions}>
-					<Pressable
-						accessibilityRole="button"
-						accessibilityLabel="Get started"
-						style={({ pressed }) => [w.primary, pressed && w.pressed]}
-						onPress={signIn}
-					>
-						<Text style={w.primaryText}>Get started</Text>
-						<Ionicons name="arrow-forward" size={20} color={color.navy} />
-					</Pressable>
-					{demo && (
-						<Pressable
-							accessibilityRole="button"
-							onPress={demo}
-							style={({ pressed }) => [w.secondary, pressed && w.pressed]}
-						>
-							<Ionicons
-								name="play-circle-outline"
-								size={21}
-								color={color.violetText}
-							/>
-							<Text style={w.secondaryText}>Try the student demo</Text>
-						</Pressable>
-					)}
 				</View>
 			</View>
 		</ScrollView>
 	);
 }
-const w = StyleSheet.create({
-	viewport: { flex: 1, backgroundColor: color.navy },
+
+const styles = StyleSheet.create({
+	viewport: { flex: 1, backgroundColor: color.canvas },
 	content: { flexGrow: 1 },
 	screen: {
 		flexGrow: 1,
 		width: "100%",
-		maxWidth: 530,
+		maxWidth: 1152,
 		alignSelf: "center",
-		paddingHorizontal: 23,
-		paddingTop: 18,
-		paddingBottom: 18,
+		paddingHorizontal: 22,
+		paddingVertical: 22,
 	},
-	brand: { flexDirection: "row", alignItems: "center", gap: 10 },
-	wordmark: {
-		color: color.panel,
-		fontSize: 21,
-		fontWeight: "800",
-		letterSpacing: -0.6,
-	},
-	hero: {
+	center: {
 		flexGrow: 1,
-		flexShrink: 0,
 		justifyContent: "center",
-		paddingVertical: 26,
-		overflow: "hidden",
-		gap: 13,
+		gap: 26,
+		paddingVertical: 24,
+		width: "100%",
+		maxWidth: 520,
+		alignSelf: "center",
 	},
-	ringLarge: {
-		position: "absolute",
-		right: -120,
-		top: -110,
-		width: 335,
-		height: 335,
-		borderRadius: 168,
-		borderWidth: 1,
-		borderColor: "#4C447E",
-	},
-	ringSmall: {
-		position: "absolute",
-		right: -75,
-		top: -65,
-		width: 246,
-		height: 246,
-		borderRadius: 123,
-		borderWidth: 1,
-		borderColor: "#4C447E",
-	},
-	route: {
+	wide: {
 		flexDirection: "row",
-		justifyContent: "space-between",
-		paddingVertical: 9,
-		marginBottom: 2,
-	},
-	stop: { alignItems: "center", gap: 6, flex: 1 },
-	stopIcon: {
-		backgroundColor: "#453B7A",
-		borderRadius: 15,
-		width: 45,
-		height: 45,
 		alignItems: "center",
-		justifyContent: "center",
+		justifyContent: "space-between",
+		gap: 50,
+		maxWidth: 1152,
 	},
-	arrival: { backgroundColor: color.lime },
-	stopLabel: { fontSize: 12, fontWeight: "700", color: color.violetText },
-	category: {
-		color: color.lime,
-		fontSize: 11,
-		letterSpacing: 1.4,
-		fontWeight: "800",
+	intro: { flexShrink: 1, minWidth: 0 },
+	line: { width: 44, height: 3, backgroundColor: color.focus },
+	title: {
+		fontFamily: Platform.select({
+			ios: "Georgia",
+			android: "serif",
+			default: "Georgia, serif",
+		}),
+		fontSize: 39,
+		lineHeight: 43,
+		letterSpacing: -0.6,
+		color: color.ink,
 	},
-	heroTitle: {
-		color: color.panel,
-		fontSize: 40,
-		lineHeight: 44,
-		fontWeight: "800",
-		letterSpacing: -1.65,
-	},
+	wideTitle: { fontSize: 61, lineHeight: 66 },
 	description: {
-		color: color.violetText,
+		color: color.subtle,
+		maxWidth: 460,
 		fontSize: 16,
-		lineHeight: 24,
-		maxWidth: 390,
+		lineHeight: 25,
 	},
-	actions: { gap: 10, paddingTop: 12 },
+	actions: { gap: 7, maxWidth: 350, marginTop: 1 },
 	primary: {
-		backgroundColor: color.lime,
-		borderRadius: 17,
 		minHeight: 54,
-		paddingHorizontal: 18,
+		paddingHorizontal: 16,
+		borderRadius: 10,
+		flexDirection: "row",
+		justifyContent: "space-between",
+		alignItems: "center",
+		backgroundColor: color.accent,
+	},
+	primaryHover: { backgroundColor: color.midnight },
+	primaryText: { color: color.panel, fontSize: 16, fontWeight: "800" },
+	secondary: {
+		minHeight: 46,
+		justifyContent: "center",
+		alignItems: "center",
+		borderWidth: 1,
+		borderColor: color.line,
+		borderRadius: 10,
+	},
+	secondaryHover: { borderColor: color.focus, backgroundColor: color.soft },
+	secondaryText: { color: color.accent, fontSize: 14, fontWeight: "800" },
+	pressed: { opacity: 0.78 },
+	guide: {
+		width: "100%",
+		maxWidth: 455,
+		flexShrink: 1,
+		paddingHorizontal: 17,
+		paddingVertical: 3,
+		backgroundColor: color.midnight,
+		borderRadius: 16,
+	},
+	step: {
 		flexDirection: "row",
 		alignItems: "center",
-		justifyContent: "space-between",
+		gap: 13,
+		paddingVertical: 15,
 	},
-	primaryText: { fontSize: 16, fontWeight: "800", color: color.navy },
-	pressed: { opacity: 0.8 },
-	secondary: {
-		borderWidth: 1,
-		borderColor: "#61598D",
-		backgroundColor: "#302859",
-		borderRadius: 17,
-		minHeight: 50,
-		flexDirection: "row",
+	divider: {
+		borderTopWidth: StyleSheet.hairlineWidth,
+		borderTopColor: color.darkLine,
+	},
+	icon: {
+		width: 40,
+		height: 40,
 		alignItems: "center",
 		justifyContent: "center",
-		gap: 8,
+		backgroundColor: color.darkPanel,
+		borderRadius: 10,
 	},
-	secondaryText: { fontSize: 15, fontWeight: "800", color: color.panel },
+	stepCopy: { flex: 1, gap: 3 },
+	stepTitle: { color: color.panel, fontSize: 15, fontWeight: "800" },
+	stepDescription: { color: color.onDarkMuted, fontSize: 13, lineHeight: 18 },
 });

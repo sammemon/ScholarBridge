@@ -10,9 +10,34 @@ import {
 	Text,
 	View,
 } from "react-native";
+import type { PressableStateCallbackType } from "react-native";
 import type { OnboardingRole } from "./OnboardingForm";
 import { color } from "./palette";
 import { type IconName } from "./Shell";
+
+export type ControlState = PressableStateCallbackType & {
+	hovered?: boolean;
+	focused?: boolean;
+};
+
+export function EntrySteps({ step }: { step: number }) {
+	const labels = ["Account type", "Account details", "Confirm email"];
+	return (
+		<View
+			style={entry.steps}
+			accessibilityLabel={`Step ${step + 1} of ${labels.length}. ${labels[step]}`}
+		>
+			{labels.map((label, index) => (
+				<View key={label} style={{ flex: 1, gap: 6 }}>
+					<View style={[entry.stepBar, index <= step && entry.stepBarActive]} />
+					<Text style={[entry.stepLabel, index === step && entry.stepCurrent]}>
+						{label}
+					</Text>
+				</View>
+			))}
+		</View>
+	);
+}
 
 export function useEntrance(visible = true) {
 	const progress = useRef(new Animated.Value(0)).current;
@@ -84,7 +109,10 @@ export function EntryBack({
 			accessibilityRole="button"
 			accessibilityLabel={label}
 			onPress={onPress}
-			style={({ pressed }) => [entry.back, pressed && entry.hover]}
+			style={({ pressed, hovered }: ControlState) => [
+				entry.back,
+				(pressed || hovered) && entry.hover,
+			]}
 		>
 			<Ionicons name="arrow-back" size={18} color={color.accent} />
 			<Text style={entry.backText}>{label}</Text>
@@ -99,17 +127,16 @@ export function EntryHeading({
 	summary,
 }: {
 	icon: IconName;
-	label: string;
+	label?: string;
 	title: string;
 	summary: string;
 }) {
 	return (
 		<View style={entry.hero}>
-			<View accessible={false} style={entry.heroRing} />
 			<View style={entry.heroIcon}>
-				<Ionicons name={icon} size={22} color={color.navy} />
+				<Ionicons name={icon} size={22} color={color.midnight} />
 			</View>
-			<Text style={entry.kicker}>{label}</Text>
+			{label && <Text style={entry.kicker}>{label}</Text>}
 			<Text accessibilityRole="header" style={entry.heroTitle}>
 				{title}
 			</Text>
@@ -122,19 +149,21 @@ const roleInfo = {
 	student: {
 		name: "Student",
 		icon: "school-outline",
-		summary: "Find scholarships and prepare applications.",
+		summary:
+			"Explore funded degrees, build an application plan, and request guidance from verified peers.",
 	},
 	mentor: {
 		name: "Mentor",
 		icon: "people-outline",
-		summary: "Guide students using your scholarship experience.",
+		summary:
+			"Share your scholarship experience, verify your award, and guide students through applications.",
 	},
 } as const;
 export function RolePicker({
 	value,
 	change,
 }: {
-	value: OnboardingRole;
+	value?: OnboardingRole;
 	change: (role: OnboardingRole) => void;
 }) {
 	return (
@@ -150,10 +179,10 @@ export function RolePicker({
 						aria-checked={selected}
 						accessibilityLabel={data.name}
 						onPress={() => change(role)}
-						style={({ pressed }) => [
+						style={({ pressed, hovered }: ControlState) => [
 							entry.role,
 							selected && entry.roleSelected,
-							pressed && entry.hover,
+							(pressed || hovered) && entry.hover,
 						]}
 					>
 						<View style={entry.roleIcon}>
@@ -187,29 +216,23 @@ export const entry = StyleSheet.create({
 		borderRadius: 12,
 	},
 	backText: { fontSize: 14, fontWeight: "700", color: color.accent },
-	hero: {
-		position: "relative",
-		overflow: "hidden",
-		padding: 21,
-		borderRadius: 23,
-		backgroundColor: color.navy,
-		gap: 8,
-	},
-	heroRing: {
-		position: "absolute",
-		right: -80,
-		top: -96,
-		width: 245,
-		height: 245,
-		borderRadius: 123,
-		borderWidth: 1,
-		borderColor: "#504579",
+	hero: { paddingVertical: 4, paddingHorizontal: 2, gap: 9 },
+	steps: { flexDirection: "row", gap: 12, paddingHorizontal: 2 },
+	stepBar: { height: 3, backgroundColor: color.line, borderRadius: 3 },
+	stepBarActive: { backgroundColor: color.accent },
+	stepLabel: { color: color.subtle, fontSize: 11 },
+	stepCurrent: { color: color.accent, fontWeight: "800" },
+	selectionSummary: {
+		gap: 5,
+		backgroundColor: color.soft,
+		borderRadius: 10,
+		padding: 13,
 	},
 	heroIcon: {
 		width: 40,
 		height: 40,
 		borderRadius: 13,
-		backgroundColor: color.lime,
+		backgroundColor: color.sand,
 		alignItems: "center",
 		justifyContent: "center",
 		marginBottom: 3,
@@ -218,17 +241,21 @@ export const entry = StyleSheet.create({
 		fontSize: 10,
 		fontWeight: "800",
 		letterSpacing: 1.6,
-		color: color.lime,
+		color: color.accent,
 	},
 	heroTitle: {
-		fontSize: 31,
-		lineHeight: 36,
-		fontWeight: "800",
-		color: color.panel,
-		letterSpacing: -0.95,
+		fontFamily: Platform.select({
+			ios: "Georgia",
+			android: "serif",
+			default: "Georgia, serif",
+		}),
+		fontSize: 32,
+		lineHeight: 37,
+		color: color.ink,
+		letterSpacing: -0.5,
 	},
 	heroBody: {
-		color: color.violetText,
+		color: color.subtle,
 		fontSize: 14,
 		lineHeight: 21,
 		maxWidth: 495,
@@ -241,17 +268,17 @@ export const entry = StyleSheet.create({
 		padding: 12,
 		borderWidth: 1,
 		borderColor: color.line,
-		borderRadius: 16,
+		borderRadius: 12,
 		backgroundColor: color.panel,
-		minHeight: 65,
+		minHeight: 78,
 	},
-	roleSelected: { borderColor: "#8878E2", backgroundColor: "#F5F2FF" },
-	hover: { backgroundColor: color.lavender },
+	roleSelected: { borderColor: color.focus, backgroundColor: color.soft },
+	hover: { backgroundColor: color.soft },
 	roleIcon: {
 		width: 38,
 		height: 38,
 		borderRadius: 12,
-		backgroundColor: color.lavender,
+		backgroundColor: color.soft,
 		alignItems: "center",
 		justifyContent: "center",
 	},
@@ -261,7 +288,7 @@ export const entry = StyleSheet.create({
 		padding: 18,
 		borderWidth: 1,
 		borderColor: color.line,
-		borderRadius: 23,
+		borderRadius: 15,
 		backgroundColor: color.panel,
 		gap: 15,
 	},

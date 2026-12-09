@@ -1,3 +1,5 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import type { ControlState } from "./EntryDesign";
 import { useState } from "react";
 import { Pressable, Text, TextInput, StyleSheet, View } from "react-native";
 import { color } from "./palette";
@@ -17,13 +19,20 @@ export function Action({
 			accessibilityRole="button"
 			disabled={disabled}
 			onPress={onPress}
-			style={({ pressed }) => [
+			accessibilityState={{ disabled }}
+			style={({ pressed, hovered, focused }: ControlState) => [
 				s.action,
-				tone === "light" && { backgroundColor: color.lime },
-				{ opacity: disabled || pressed?.valueOf() ? 0.65 : 1 },
+				tone === "light" && s.secondary,
+				!disabled &&
+					(hovered || focused) &&
+					(tone === "light" ? s.secondaryHover : s.actionHover),
+				disabled && s.disabled,
+				pressed && !disabled && s.pressed,
 			]}
 		>
-			<Text style={[s.actionLabel, tone === "light" && { color: color.navy }]}>
+			<Text
+				style={[s.actionLabel, tone === "light" && { color: color.midnight }]}
+			>
 				{label}
 			</Text>
 		</Pressable>
@@ -34,6 +43,7 @@ export function Field({
 	value,
 	change,
 	secret = false,
+	allowReveal = false,
 	multiline = false,
 	oneTimeCode = false,
 	maxLength,
@@ -42,34 +52,56 @@ export function Field({
 	value: string;
 	change: (v: string) => void;
 	secret?: boolean;
+	allowReveal?: boolean;
 	multiline?: boolean;
 	oneTimeCode?: boolean;
 	maxLength?: number;
 }) {
 	const [focused, setFocused] = useState(false);
+	const [revealed, setRevealed] = useState(false);
+	const hasToggle = secret && allowReveal;
 	return (
 		<View>
 			<Text style={s.label}>{label}</Text>
-			<TextInput
-				accessibilityLabel={label}
-				value={value}
-				autoCapitalize="none"
-				autoComplete={oneTimeCode ? "one-time-code" : undefined}
-				keyboardType={
-					oneTimeCode
-						? "number-pad"
-						: label === "Email address"
-							? "email-address"
-							: "default"
-				}
-				onChangeText={change}
-				onFocus={() => setFocused(true)}
-				onBlur={() => setFocused(false)}
-				secureTextEntry={secret}
-				multiline={multiline}
-				maxLength={maxLength}
-				style={[s.field, multiline && s.multiline, focused && s.focused]}
-			/>
+			<View style={[s.fieldBox, focused && s.focused]}>
+				<TextInput
+					accessibilityLabel={label}
+					value={value}
+					autoCapitalize="none"
+					autoComplete={oneTimeCode ? "one-time-code" : undefined}
+					keyboardType={
+						oneTimeCode
+							? "number-pad"
+							: label === "Email address"
+								? "email-address"
+								: "default"
+					}
+					onChangeText={change}
+					onFocus={() => setFocused(true)}
+					onBlur={() => setFocused(false)}
+					secureTextEntry={secret && !revealed}
+					multiline={multiline}
+					maxLength={maxLength}
+					style={[s.field, multiline && s.multiline]}
+				/>
+				{hasToggle && (
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel={revealed ? "Hide password" : "Show password"}
+						onPress={() => setRevealed((value) => !value)}
+						style={({ hovered, pressed }: ControlState) => [
+							s.reveal,
+							(hovered || pressed) && s.secondaryHover,
+						]}
+					>
+						<Ionicons
+							name={revealed ? "eye-off-outline" : "eye-outline"}
+							size={20}
+							color={color.accent}
+						/>
+					</Pressable>
+				)}
+			</View>
 		</View>
 	);
 }
@@ -79,25 +111,43 @@ export const s = StyleSheet.create({
 	title: { fontSize: 32, fontWeight: "700", color: color.ink },
 	body: { fontSize: 16, lineHeight: 24, color: color.subtle },
 	label: { fontWeight: "600", color: color.ink, marginBottom: 5 },
-	field: {
-		minHeight: 48,
-		padding: 12,
+	fieldBox: {
+		flexDirection: "row",
+		alignItems: "center",
 		borderWidth: 1,
 		borderColor: color.line,
-		borderRadius: 14,
-		backgroundColor: "white",
+		borderRadius: 9,
+		backgroundColor: color.panel,
+	},
+	field: {
+		flex: 1,
+		minHeight: 49,
+		paddingHorizontal: 13,
+		paddingVertical: 11,
 		fontSize: 16,
 		color: color.ink,
 	},
-	focused: { borderColor: color.accent, backgroundColor: "#FBFAFF" },
+	reveal: {
+		width: 46,
+		minHeight: 46,
+		alignItems: "center",
+		justifyContent: "center",
+		borderRadius: 8,
+	},
+	focused: { borderColor: color.focus, backgroundColor: color.soft },
 	multiline: { minHeight: 96, textAlignVertical: "top" },
 	action: {
 		padding: 13,
 		minHeight: 46,
 		justifyContent: "center",
-		borderRadius: 16,
+		borderRadius: 10,
 		backgroundColor: color.accent,
 		alignItems: "center",
 	},
-	actionLabel: { color: "white", fontWeight: "700", fontSize: 16 },
+	secondary: { backgroundColor: color.soft },
+	secondaryHover: { backgroundColor: color.sand },
+	actionHover: { backgroundColor: color.midnight },
+	disabled: { opacity: 0.48 },
+	pressed: { opacity: 0.78 },
+	actionLabel: { color: color.panel, fontWeight: "700", fontSize: 16 },
 });

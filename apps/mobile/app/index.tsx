@@ -8,6 +8,7 @@ import AccountChoice, { type AccountEntry } from "../src/AccountChoice";
 import Academic from "../src/Academic";
 import AssistantPanel from "../src/AssistantPanel";
 import Explore from "../src/Explore";
+import Scholarships from "../src/Scholarships";
 import Workspace from "../src/Workspace";
 import Demo from "../src/Demo";
 import GuidedRegistration, {
@@ -148,6 +149,8 @@ function Member({ session }: { session: Session }) {
 							</View>
 							{selected === "Explore" ? (
 								<Explore id={session.user.id} role={profile.role} />
+							) : selected === "Scholarships" ? (
+								<Scholarships />
 							) : (
 								selected && (
 									<Workspace
@@ -166,11 +169,14 @@ function Member({ session }: { session: Session }) {
 								title={role === "mentor" ? "Mentor tools" : "Application plan"}
 							/>
 							{role === "student" && (
-								<Workspace
-									role={profile.role}
-									id={session.user.id}
-									section="Preparation"
-								/>
+								<>
+									<Scholarships view="plan" />
+									<Workspace
+										role={profile.role}
+										id={session.user.id}
+										section="Preparation"
+									/>
+								</>
 							)}
 							{(role === "student" || role === "mentor") && (
 								<AssistantPanel
@@ -256,10 +262,10 @@ export default function Home() {
 		<SafeAreaView
 			style={{
 				flex: 1,
-				backgroundColor: showWelcome ? color.navy : color.canvas,
+				backgroundColor: color.canvas,
 			}}
 		>
-			<StatusBar style={showWelcome ? "light" : "dark"} />
+			<StatusBar style="dark" />
 			{session && !recover ? (
 				<Member key={session.user.id} session={session} />
 			) : entry === "demo" && !db ? (
