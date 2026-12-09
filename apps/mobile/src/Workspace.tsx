@@ -426,7 +426,7 @@ export default function Workspace({
 							{role === "mentor" && assignmentCase === c.id && (
 								<AssignedTasks
 									key={c.id}
-									role="mentor"
+									memberRole="mentor"
 									mentorshipId={c.id}
 									canAssign={
 										c.status === "active" &&

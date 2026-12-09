@@ -17,12 +17,22 @@ import {
 import { color } from "./palette";
 import { IconTile, t } from "./Shell";
 import { Action, Field } from "./ui";
+import ChoiceField from "./ChoiceField";
+import {
+	academicFields,
+	countries,
+	fundingProgrammes,
+	hostUniversities,
+	universities,
+} from "./registrationOptions";
 
 export type OnboardingRole = "student" | "mentor";
 export type Answers = Record<string, string>;
 type Question = {
 	label: string;
 	options?: string[];
+	choices?: readonly string[];
+	multiple?: boolean;
 	optional?: boolean;
 	help?: string;
 };
@@ -43,6 +53,7 @@ const education: Stage = {
 		},
 		{
 			label: "University",
+			choices: universities,
 			help: "Name your current university or the one you last attended.",
 		},
 		{
@@ -51,10 +62,36 @@ const education: Stage = {
 		},
 		{
 			label: "Highest qualification",
+			choices: [
+				"Higher Secondary / A Levels",
+				"Diploma",
+				"Bachelor’s degree",
+				"Master’s degree",
+				"Doctorate",
+				"No qualification yet",
+			],
 			help: "Enter your highest completed qualification, or No qualification yet.",
 		},
-		{ label: "Degree program" },
-		{ label: "Academic field" },
+		{
+			label: "Degree program",
+			choices: [
+				"BS",
+				"BEng",
+				"BSc",
+				"BA",
+				"BBA",
+				"MBBS",
+				"BDS",
+				"BE",
+				"MSc",
+				"MS",
+				"MA",
+				"MBA",
+				"MPhil",
+				"PhD",
+			],
+		},
+		{ label: "Academic field", choices: academicFields },
 		{
 			label: "Current year or semester",
 			optional: true,
@@ -71,6 +108,7 @@ const education: Stage = {
 		},
 		{
 			label: "GPA scale",
+			choices: ["4.0", "5.0", "10.0", "100%", "Letter grades", "Pending"],
 			help: "Examples include 4.0, 100%, and letter grades. Enter Pending if applicable.",
 		},
 	],
@@ -85,6 +123,8 @@ const studentStages: Stage[] = [
 		questions: [
 			{
 				label: "Target scholarships",
+				choices: [...fundingProgrammes, "Undecided"],
+				multiple: true,
 				help: "Examples include Erasmus Mundus and DAAD. Enter Undecided if you are still exploring.",
 			},
 			{
@@ -102,6 +142,8 @@ const studentStages: Stage[] = [
 			},
 			{
 				label: "Destination countries",
+				choices: countries,
+				multiple: true,
 				help: "Separate countries with commas, or enter Open to options.",
 			},
 			{
@@ -129,15 +171,45 @@ const studentStages: Stage[] = [
 		questions: [
 			{
 				label: "Guidance needed",
+				choices: [
+					"Eligibility review",
+					"Shortlisting programmes",
+					"Application planning",
+					"CV feedback",
+					"Statement of purpose",
+					"References",
+					"Interview practice",
+					"Funding and relocation",
+				],
+				multiple: true,
 				help: "Separate topics with commas. For example, eligibility review, application planning, interview practice.",
 			},
 			{
 				label: "Communication language",
+				choices: [
+					"English",
+					"Urdu",
+					"Sindhi",
+					"Punjabi",
+					"Pashto",
+					"Balochi",
+					"German",
+					"French",
+				],
+				multiple: true,
 				optional: true,
 				help: "List the languages you’re comfortable using with a mentor.",
 			},
 			{
 				label: "Availability",
+				choices: [
+					"Weekends",
+					"Weekday mornings",
+					"Weekday afternoons",
+					"Weekday evenings",
+					"Flexible",
+				],
+				multiple: true,
 				optional: true,
 				help: "For example, weekends or weekday evenings.",
 			},
@@ -157,11 +229,17 @@ const mentorStages: Stage[] = [
 		summary:
 			"Describe the award you earned, where you studied and where you are based now.",
 		questions: [
-			{ label: "Scholarship received" },
+			{ label: "Scholarship received", choices: fundingProgrammes },
 			{ label: "Award year" },
-			{ label: "Host university" },
-			{ label: "Host country" },
-			{ label: "Country of residence" },
+			{ label: "Host university", choices: hostUniversities },
+			{
+				label: "Host country",
+				choices: countries.filter((country) => country !== "Open to options"),
+			},
+			{
+				label: "Country of residence",
+				choices: countries.filter((country) => country !== "Open to options"),
+			},
 			{
 				label: "Scholarship status",
 				options: [
@@ -184,6 +262,17 @@ const mentorStages: Stage[] = [
 			},
 			{
 				label: "Mentorship topics",
+				choices: [
+					"Eligibility review",
+					"Shortlisting programmes",
+					"Application planning",
+					"CV feedback",
+					"Statement of purpose",
+					"References",
+					"Interview practice",
+					"Funding and relocation",
+				],
+				multiple: true,
 				help: "Which parts of the application can you help students with?",
 			},
 			{
@@ -374,6 +463,14 @@ export default function OnboardingForm({
 													})}
 												</View>
 											</>
+										) : question.choices ? (
+											<ChoiceField
+												label={label}
+												value={answers[question.label] ?? ""}
+												change={(value) => change(question.label, value)}
+												choices={question.choices}
+												multiple={question.multiple}
+											/>
 										) : (
 											<Field
 												label={label}
@@ -387,12 +484,7 @@ export default function OnboardingForm({
 														"Previous application outcome",
 													].includes(question.label)
 												}
-												maxLength={
-													question.label === "University" ||
-													question.label === "Scholarship received"
-														? 200
-														: 500
-												}
+												maxLength={500}
 											/>
 										)}
 										{question.help && (

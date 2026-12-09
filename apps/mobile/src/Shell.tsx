@@ -1,7 +1,14 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ComponentProps, ReactNode } from "react";
 import type { ControlState } from "./EntryDesign";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+	Image,
+	Pressable,
+	ScrollView,
+	StyleSheet,
+	Text,
+	View,
+} from "react-native";
 import { color } from "./palette";
 
 export const tabs = ["Home", "Explore", "Plan", "Profile"] as const;
@@ -16,7 +23,11 @@ const icons: Record<Tab, [IconName, IconName]> = {
 export function Mark({ size = 34 }: { size?: number }) {
 	return (
 		<View style={[t.mark, { width: size, height: size }]}>
-			<Ionicons name="school" size={size * 0.55} color={color.onAccent} />
+			<Image
+				source={require("../assets/brand-mark.png")}
+				accessible={false}
+				style={{ width: size, height: size }}
+			/>
 		</View>
 	);
 }
@@ -172,7 +183,9 @@ export const t = StyleSheet.create({
 	},
 	brand: { flexDirection: "row", alignItems: "center", gap: 9 },
 	mark: {
-		backgroundColor: color.accent,
+		backgroundColor: color.midnight,
+		borderColor: color.darkLine,
+		borderWidth: 1,
 		borderRadius: 11,
 		alignItems: "center",
 		justifyContent: "center",

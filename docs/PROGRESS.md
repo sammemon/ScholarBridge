@@ -91,3 +91,7 @@ Version 0.5.2 sets a graphite and mint dark theme across the native welcome, acc
 Approved mentors can assign preparation tasks with an optional due date during active mentorships. Students can complete or reopen those tasks from Plan, and mentors can view completion in the mentorship workspace. The student Home summary includes assigned tasks. Row-level policies limit access to the two participants, prevent assignments by unapproved mentors or after expiry, and allow only the student to change completion.
 
 Applied the mentorship_tasks migration to hosted Supabase. A rolled-back fixture verified assignment, completion, mentor visibility, and unrelated student isolation. The new table is listed in the Realtime publication. Browser fixtures exercised both roles and date validation. The database regression also checks pending and expired mentorships, mentor suspension, and protection against edits to the task title.
+
+## Version 0.5.4 first launch and registration choices
+
+The welcome screen puts Get started after the feature summary. A mint bridge-and-book mark replaces the graduation-cap icon in the Android launcher, splash and in-app header. Expo configuration resolved all three assets. Student and mentor onboarding now have searchable, optional custom entry for institutions, qualifications, programmes, academic fields, countries, scholarship options, and relevant preferences. The Pakistani university selector uses a curated sample from the HEC recognised institutions directory. Profile evidence and reviewer decisions still determine verification.

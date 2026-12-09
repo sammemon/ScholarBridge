@@ -49,77 +49,79 @@ export default function Welcome({
 		>
 			<View style={styles.screen}>
 				<Brand />
-				<View style={[styles.center, wide && styles.wide]}>
-					<View style={styles.intro}>
-						<Reveal>
-							<View style={styles.line} />
-							<Text
-								accessibilityRole="header"
-								style={[styles.title, wide && styles.wideTitle]}
-							>
-								Your path to{"\n"}studying in Europe.
-							</Text>
-							<Text style={styles.description}>
-								Find funded degrees, connect with verified peer mentors, and
-								prepare your scholarship applications.
-							</Text>
-							<View style={styles.actions}>
-								<Pressable
-									accessibilityRole="button"
-									accessibilityLabel="Get started"
-									style={({ pressed, hovered, focused }: ControlState) => [
-										styles.primary,
-										(hovered || focused) && styles.primaryHover,
-										pressed && styles.pressed,
-									]}
-									onPress={signIn}
+				<View style={[styles.center, wide && styles.wideCenter]}>
+					<View style={[styles.composition, wide && styles.wide]}>
+						<View style={styles.intro}>
+							<Reveal>
+								<View style={styles.line} />
+								<Text
+									accessibilityRole="header"
+									style={[styles.title, wide && styles.wideTitle]}
 								>
-									<Text style={styles.primaryText}>Get started</Text>
-									<Ionicons
-										aria-hidden
-										name="arrow-forward"
-										size={20}
-										color={color.onAccent}
-									/>
-								</Pressable>
-								{demo && (
-									<Pressable
-										accessibilityRole="button"
-										onPress={demo}
-										style={({ pressed, hovered, focused }: ControlState) => [
-											styles.secondary,
-											(hovered || focused) && styles.secondaryHover,
-											pressed && styles.pressed,
-										]}
-									>
-										<Text style={styles.secondaryText}>
-											Try the student demo
+									Your path to{"\n"}studying in Europe.
+								</Text>
+								<Text style={styles.description}>
+									Find funded degrees, connect with verified peer mentors, and
+									prepare your scholarship applications.
+								</Text>
+							</Reveal>
+						</View>
+						<View style={styles.guide}>
+							{actions.map((item, index) => (
+								<View
+									key={item.title}
+									style={[styles.step, index > 0 && styles.divider]}
+								>
+									<View style={styles.icon}>
+										<Ionicons
+											aria-hidden
+											name={item.icon}
+											size={20}
+											color={color.sand}
+										/>
+									</View>
+									<View style={styles.stepCopy}>
+										<Text style={styles.stepTitle}>{item.title}</Text>
+										<Text style={styles.stepDescription}>
+											{item.description}
 										</Text>
-									</Pressable>
-								)}
-							</View>
-						</Reveal>
+									</View>
+								</View>
+							))}
+						</View>
 					</View>
-					<View style={styles.guide}>
-						{actions.map((item, index) => (
-							<View
-								key={item.title}
-								style={[styles.step, index > 0 && styles.divider]}
+					<View style={styles.actions}>
+						<Pressable
+							accessibilityRole="button"
+							accessibilityLabel="Get started"
+							style={({ pressed, hovered, focused }: ControlState) => [
+								styles.primary,
+								(hovered || focused) && styles.primaryHover,
+								pressed && styles.pressed,
+							]}
+							onPress={signIn}
+						>
+							<Text style={styles.primaryText}>Get started</Text>
+							<Ionicons
+								aria-hidden
+								name="arrow-forward"
+								size={20}
+								color={color.onAccent}
+							/>
+						</Pressable>
+						{demo && (
+							<Pressable
+								accessibilityRole="button"
+								onPress={demo}
+								style={({ pressed, hovered, focused }: ControlState) => [
+									styles.secondary,
+									(hovered || focused) && styles.secondaryHover,
+									pressed && styles.pressed,
+								]}
 							>
-								<View style={styles.icon}>
-									<Ionicons
-										aria-hidden
-										name={item.icon}
-										size={20}
-										color={color.sand}
-									/>
-								</View>
-								<View style={styles.stepCopy}>
-									<Text style={styles.stepTitle}>{item.title}</Text>
-									<Text style={styles.stepDescription}>{item.description}</Text>
-								</View>
-							</View>
-						))}
+								<Text style={styles.secondaryText}>Try the student demo</Text>
+							</Pressable>
+						)}
 					</View>
 				</View>
 			</View>
@@ -141,12 +143,14 @@ const styles = StyleSheet.create({
 	center: {
 		flexGrow: 1,
 		justifyContent: "center",
-		gap: 26,
-		paddingVertical: 24,
+		gap: 20,
+		paddingVertical: 22,
 		width: "100%",
 		maxWidth: 520,
 		alignSelf: "center",
 	},
+	composition: { gap: 18 },
+	wideCenter: { maxWidth: 1152 },
 	wide: {
 		flexDirection: "row",
 		alignItems: "center",
@@ -174,7 +178,7 @@ const styles = StyleSheet.create({
 		fontSize: 16,
 		lineHeight: 25,
 	},
-	actions: { gap: 7, maxWidth: 350, marginTop: 1 },
+	actions: { gap: 8, width: "100%", maxWidth: 455, marginTop: 1 },
 	primary: {
 		minHeight: 54,
 		paddingHorizontal: 16,
@@ -212,7 +216,7 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		alignItems: "center",
 		gap: 13,
-		paddingVertical: 15,
+		paddingVertical: 12,
 	},
 	divider: {
 		borderTopWidth: StyleSheet.hairlineWidth,

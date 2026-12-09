@@ -172,7 +172,7 @@ function Member({ session }: { session: Session }) {
 							{role === "student" && (
 								<>
 									<Scholarships view="plan" />
-									<AssignedTasks role="student" />
+									<AssignedTasks memberRole="student" />
 									<Workspace
 										role={profile.role}
 										id={session.user.id}

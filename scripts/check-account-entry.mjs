@@ -8,12 +8,7 @@ const dir = process.env.SCHOLARBRIDGE_SCREENSHOTS;
 if (dir) await mkdir(dir, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.SCHOLARBRIDGE_BROWSER ?? "msedge" });
 const education = {
-	University: "Sample University",
-	"Highest qualification": "Secondary school",
-	"Degree program": "BSc",
-	"Academic field": "Computing",
 	GPA: "3.5",
-	"GPA scale": "4.0",
 };
 try {
 	for (const [width, height] of [[1366, 768], [360, 800], [320, 520]]) {
@@ -58,6 +53,18 @@ try {
 		await page.getByText("Complete graduation status to continue.", { exact: true }).waitFor();
 		await page.getByRole("radio", { name: "Currently enrolled" }).click();
 		await page.getByRole("radio", { name: "Undergraduate" }).click();
+		for (const [label, query, option] of [
+			["University", "MUET", "Mehran University of Engineering and Technology (MUET)"],
+			["Highest qualification", "secondary", "Higher Secondary / A Levels"],
+			["Degree program", "BSc", "BSc"],
+			["Academic field", "software engineering", "Software Engineering"],
+			["GPA scale", "4.0", "4.0"],
+		]) {
+			await page.getByRole("button", { name: label + ": Choose", exact: true }).click();
+			await page.getByLabel("Search " + label.toLowerCase(), { exact: true }).fill(query);
+			await page.getByRole("radio", { name: option, exact: true }).click();
+		}
+
 		for (const [label, value] of Object.entries(education)) await page.getByLabel(label, { exact: true }).fill(value);
 		await continueStep.click();
 		const next = page.getByRole("heading", { name: role === "Mentor" ? "Scholarship award" : "Scholarship goals", exact: true });

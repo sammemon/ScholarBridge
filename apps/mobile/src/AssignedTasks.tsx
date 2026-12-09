@@ -11,11 +11,11 @@ import { Action, Field } from "./ui";
 type Task = { id: string; title: string; due: string | null; done: boolean };
 
 export default function AssignedTasks({
-	role,
+	memberRole,
 	mentorshipId,
 	canAssign = false,
 }: {
-	role: "student" | "mentor";
+	memberRole: "student" | "mentor";
 	mentorshipId?: string;
 	canAssign?: boolean;
 }) {
@@ -28,7 +28,7 @@ export default function AssignedTasks({
 	const [loadError, setLoadError] = useState(false);
 	const [message, setMessage] = useState("");
 	const [revision, refresh] = useState(0);
-	const student = role === "student";
+	const student = memberRole === "student";
 
 	useEffect(() => {
 		const client = db;
