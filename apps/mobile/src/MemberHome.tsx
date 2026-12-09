@@ -24,15 +24,35 @@ export default function MemberHome(props: Props) {
 		const client = db;
 		if (!student || !client) return;
 		let active = true;
-		const base = () =>
-			client
-				.from("preparation_tasks")
+		const count = (
+			table: "preparation_tasks" | "mentorship_tasks",
+			done?: boolean,
+		) => {
+			const query = client
+				.from(table)
 				.select("id", { count: "exact", head: true });
-		Promise.all([base(), base().eq("done", true)]).then(
-			([all, done]) => {
+			return done === undefined ? query : query.eq("done", done);
+		};
+		Promise.all([
+			count("preparation_tasks"),
+			count("preparation_tasks", true),
+			count("mentorship_tasks"),
+			count("mentorship_tasks", true),
+		]).then(
+			([personal, personalDone, assigned, assignedDone]) => {
 				if (!active) return;
-				if (all.error || done.error) setUnavailable(true);
-				else setProgress({ done: done.count ?? 0, total: all.count ?? 0 });
+				if (
+					personal.error ||
+					personalDone.error ||
+					assigned.error ||
+					assignedDone.error
+				)
+					setUnavailable(true);
+				else
+					setProgress({
+						done: (personalDone.count ?? 0) + (assignedDone.count ?? 0),
+						total: (personal.count ?? 0) + (assigned.count ?? 0),
+					});
 			},
 			() => {
 				if (active) setUnavailable(true);

@@ -9,6 +9,7 @@ import Academic from "../src/Academic";
 import AssistantPanel from "../src/AssistantPanel";
 import Explore from "../src/Explore";
 import Scholarships from "../src/Scholarships";
+import AssignedTasks from "../src/AssignedTasks";
 import Workspace from "../src/Workspace";
 import Demo from "../src/Demo";
 import GuidedRegistration, {
@@ -171,6 +172,7 @@ function Member({ session }: { session: Session }) {
 							{role === "student" && (
 								<>
 									<Scholarships view="plan" />
+									<AssignedTasks role="student" />
 									<Workspace
 										role={profile.role}
 										id={session.user.id}

@@ -170,3 +170,46 @@ it("keeps scholarship application plans private and accepts only published entri
 	await db.query("delete from scholarship_applications where scholarship_id=$1", [id]);
 	expect((await db.query("select * from scholarship_applications")).rows).toEqual([]);
 });
+
+it("only lets active approved mentors assign tasks and their students change completion", async () => {
+	await db.exec("reset role");
+	const taskMentor = "00000000-0000-4000-8000-000000000006";
+	await db.query("insert into auth.users values ($1,$2)", [taskMentor, JSON.stringify({role:"mentor"})]);
+	const evidence = taskMentor + "/award.pdf";
+	await db.query("insert into storage.objects values ('mentor-evidence',$1)", [evidence]);
+	await db.query("insert into mentor_applications(user_id,biography,scholarship,evidence_path,status,reason) values($1,'Mentor','Award',$2,'approved','Test evidence reviewed')", [taskMentor,evidence]);
+	await db.query("insert into mentor_offers values($1,true,1,'{}')", [taskMentor]);
+	const mentorCase = (await db.query<{ id: string }>(
+		"insert into mentorships (student_id,mentor_id,goal,weeks,status,end_at) values ($1,$2,'Task assignment fixture',4,'pending',now()+interval '2 days') returning id",
+		[other, taskMentor],
+	)).rows[0].id;
+	const assign = () => db.query<{ id: string }>(
+		"insert into mentorship_tasks(mentorship_id,title,due) values($1,'Review statement of purpose',current_date+1) returning id", [mentorCase],
+	);
+	await login(other);
+	await expect(assign()).rejects.toThrow();
+	await login(taskMentor);
+	await expect(assign()).rejects.toThrow();
+	await db.query("select change_mentorship($1,'active')", [mentorCase]);
+	const task = (await assign()).rows[0].id;
+	expect((await db.query("update mentorship_tasks set done=true where id=$1 returning done",[task])).rows).toEqual([]);
+	await login(student);
+	expect((await db.query("select id from mentorship_tasks")).rows).toEqual([]);
+	await login(admin);
+	expect((await db.query("select id from mentorship_tasks")).rows).toEqual([]);
+	await login(other);
+	await expect(db.query("update mentorship_tasks set title='Cannot edit title' where id=$1",[task])).rejects.toThrow();
+	expect((await db.query("update mentorship_tasks set done=true where id=$1 returning done",[task])).rows).toEqual([{ done:true }]);
+	await login(taskMentor);
+	expect((await db.query("select done from mentorship_tasks where id=$1",[task])).rows).toEqual([{ done:true }]);
+	await db.exec("reset role");
+	await db.query("update mentorships set end_at=now()-interval '1 minute' where id=$1",[mentorCase]);
+	await login(taskMentor);
+	await expect(assign()).rejects.toThrow();
+	await db.exec("reset role");
+	await db.query("update mentorships set end_at=now()+interval '1 day' where id=$1",[mentorCase]);
+	await login(admin);
+	await db.query("update mentor_applications set status='suspended',reason='Fixture suspension' where user_id=$1",[taskMentor]);
+	await login(taskMentor);
+	await expect(assign()).rejects.toThrow();
+});

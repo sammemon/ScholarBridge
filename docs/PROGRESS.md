@@ -85,3 +85,9 @@ The native app now uses forest green, warm ivory, and gold across the welcome, a
 Version 0.5.1 further separates student profile registration into education, scholarship goals, mentorship preferences, and proof. The mentor profile uses separate education, scholarship award, mentoring experience, and proof screens. Matching can use the student's availability and preferred languages when supplied. Evidence still goes through the role-specific private upload and manual review.
 
 Version 0.5.2 sets a graphite and mint dark theme across the native welcome, account dialog, multi-step onboarding, and signed-in workspaces. Primary buttons use dark labels against mint fills. Inputs, guidance and error messages use separate high-contrast colors. The browser smoke check verified the dark welcome, hover effect, signup dialog, credentials, student dashboard, and mentorship empty state. The measured text and control color pairs passed their 4.5:1 and 3:1 checks.
+
+## Version 0.5.3 mentor-assigned tasks
+
+Approved mentors can assign preparation tasks with an optional due date during active mentorships. Students can complete or reopen those tasks from Plan, and mentors can view completion in the mentorship workspace. The student Home summary includes assigned tasks. Row-level policies limit access to the two participants, prevent assignments by unapproved mentors or after expiry, and allow only the student to change completion.
+
+Applied the mentorship_tasks migration to hosted Supabase. A rolled-back fixture verified assignment, completion, mentor visibility, and unrelated student isolation. The new table is listed in the Realtime publication. Browser fixtures exercised both roles and date validation. The database regression also checks pending and expired mentorships, mentor suspension, and protection against edits to the task title.

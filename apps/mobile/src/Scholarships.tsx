@@ -11,6 +11,7 @@ import type { ControlState } from "./EntryDesign";
 import { Card, IconTile, t } from "./Shell";
 import { db } from "./client";
 import { color } from "./palette";
+import { shortDate, validDate } from "./dateOnly";
 import { Action, Field } from "./ui";
 
 const stages = [
@@ -38,15 +39,6 @@ type Scholarship = {
 	checked_on: string;
 	source: string;
 };
-
-function shortDate(date: string) {
-	return new Intl.DateTimeFormat("en-GB", {
-		day: "numeric",
-		month: "short",
-		year: "numeric",
-		timeZone: "UTC",
-	}).format(new Date(`${date}T00:00:00Z`));
-}
 
 export default function Scholarships({
 	view = "catalogue",
@@ -307,19 +299,9 @@ export default function Scholarships({
 										disabled={busy}
 										onPress={() => {
 											const value = editor.date.trim();
-											if (value) {
-												const date = new Date(`${value}T00:00:00Z`);
-												if (
-													!/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-													value.startsWith("0000") ||
-													Number.isNaN(date.getTime()) ||
-													date.toISOString().slice(0, 10) !== value
-												) {
-													setMessage(
-														"Enter a valid date in YYYY-MM-DD format.",
-													);
-													return;
-												}
+											if (value && !validDate(value)) {
+												setMessage("Enter a valid date in YYYY-MM-DD format.");
+												return;
 											}
 											void change(id, { target_date: value || null });
 										}}

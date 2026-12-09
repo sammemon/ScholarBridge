@@ -9,6 +9,7 @@ import {
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Card, IconTile, t } from "./Shell";
 import { color } from "./palette";
+import AssignedTasks from "./AssignedTasks";
 import { db } from "./client";
 import { Action, Field, s } from "./ui";
 type Offer = {
@@ -70,6 +71,7 @@ export default function Workspace({
 		[accept, setAccept] = useState(false),
 		[traits, setTraits] = useState<Record<string, string>>({});
 	const [tasks, setTasks] = useState<Task[]>([]);
+	const [assignmentCase, setAssignmentCase] = useState("");
 	useEffect(() => {
 		let live = true;
 		setReady(false);
@@ -407,6 +409,31 @@ export default function Workspace({
 										);
 									},
 								),
+							)}
+							{role === "mentor" && c.end_at && (
+								<Action
+									tone="light"
+									label={
+										assignmentCase === c.id
+											? "Hide assigned tasks"
+											: "View assigned tasks"
+									}
+									onPress={() =>
+										setAssignmentCase(assignmentCase === c.id ? "" : c.id)
+									}
+								/>
+							)}
+							{role === "mentor" && assignmentCase === c.id && (
+								<AssignedTasks
+									key={c.id}
+									role="mentor"
+									mentorshipId={c.id}
+									canAssign={
+										c.status === "active" &&
+										c.end_at !== null &&
+										Date.parse(c.end_at) > Date.now()
+									}
+								/>
 							)}
 							{c.status === "active" && (
 								<Action
