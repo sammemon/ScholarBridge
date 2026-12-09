@@ -95,3 +95,5 @@ Applied the mentorship_tasks migration to hosted Supabase. A rolled-back fixture
 ## Version 0.5.4 first launch and registration choices
 
 The welcome screen puts Get started after the feature summary. A mint bridge-and-book mark replaces the graduation-cap icon in the Android launcher, splash and in-app header. Expo configuration resolved all three assets. Student and mentor onboarding now have searchable, optional custom entry for institutions, qualifications, programmes, academic fields, countries, scholarship options, and relevant preferences. The Pakistani university selector uses a curated sample from the HEC recognised institutions directory. Profile evidence and reviewer decisions still determine verification.
+
+Version 0.5.5 replaces the illustrated mark with a brushed brass SB monogram. The Android adaptive foreground, launcher icon, startup screen, and in-app header use the new design. The adaptive foreground is centered with a transparent safe area. The landing order, searchable onboarding options, and mentor-assigned tasks ship in this Android update.

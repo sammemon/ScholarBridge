@@ -3,7 +3,7 @@
 		"name": "ScholarBridge",
 		"slug": "scholarbridge",
 		"scheme": "scholarbridge",
-		"version": "0.5.4",
+		"version": "0.5.5",
 		"backgroundColor": "#0C1216",
 		"splash": {
 			"image": "./assets/brand-mark.png",
@@ -12,9 +12,9 @@
 		},
 		"android": {
 			"package": "pk.edu.muet.scholarbridge",
-			"versionCode": 11,
+			"versionCode": 12,
 			"adaptiveIcon": {
-				"backgroundColor": "#102729",
+				"backgroundColor": "#172126",
 				"foregroundImage": "./assets/adaptive-icon.png"
 			}
 		},

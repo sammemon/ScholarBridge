@@ -183,8 +183,8 @@ export const t = StyleSheet.create({
 	},
 	brand: { flexDirection: "row", alignItems: "center", gap: 9 },
 	mark: {
-		backgroundColor: color.midnight,
-		borderColor: color.darkLine,
+		backgroundColor: color.panel,
+		borderColor: color.line,
 		borderWidth: 1,
 		borderRadius: 11,
 		alignItems: "center",
