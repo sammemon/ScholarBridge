@@ -66,6 +66,7 @@ export default function Welcome({
 							<View style={styles.actions}>
 								<Pressable
 									accessibilityRole="button"
+									accessibilityLabel="Get started"
 									style={({ pressed, hovered, focused }: ControlState) => [
 										styles.primary,
 										(hovered || focused) && styles.primaryHover,
@@ -75,6 +76,7 @@ export default function Welcome({
 								>
 									<Text style={styles.primaryText}>Get started</Text>
 									<Ionicons
+										aria-hidden
 										name="arrow-forward"
 										size={20}
 										color={color.panel}
@@ -105,7 +107,12 @@ export default function Welcome({
 								style={[styles.step, index > 0 && styles.divider]}
 							>
 								<View style={styles.icon}>
-									<Ionicons name={item.icon} size={20} color={color.sand} />
+									<Ionicons
+										aria-hidden
+										name={item.icon}
+										size={20}
+										color={color.sand}
+									/>
 								</View>
 								<View style={styles.stepCopy}>
 									<Text style={styles.stepTitle}>{item.title}</Text>
