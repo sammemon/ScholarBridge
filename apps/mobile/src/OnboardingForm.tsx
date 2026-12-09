@@ -26,8 +26,14 @@ type Question = {
 	optional?: boolean;
 	help?: string;
 };
-type Stage = { title: string; summary: string; questions: Question[] };
+type Stage = {
+	label: string;
+	title: string;
+	summary: string;
+	questions: Question[];
+};
 const education: Stage = {
+	label: "Education",
 	title: "Education background",
 	summary: "Tell us about your current or most recent studies.",
 	questions: [
@@ -50,6 +56,16 @@ const education: Stage = {
 		{ label: "Degree program" },
 		{ label: "Academic field" },
 		{
+			label: "Current year or semester",
+			optional: true,
+			help: "If you’re enrolled, tell us which year or semester you’re in.",
+		},
+		{
+			label: "Expected or actual graduation year",
+			optional: true,
+			help: "Enter the year you expect to graduate or the year you graduated.",
+		},
+		{
 			label: "GPA",
 			help: "Use the grade reported by your university, or Pending if you do not have a result yet.",
 		},
@@ -62,6 +78,7 @@ const education: Stage = {
 const studentStages: Stage[] = [
 	education,
 	{
+		label: "Goals",
 		title: "Scholarship goals",
 		summary:
 			"These answers help ScholarBridge tailor preparation and mentor recommendations.",
@@ -87,10 +104,47 @@ const studentStages: Stage[] = [
 				label: "Destination countries",
 				help: "Separate countries with commas, or enter Open to options.",
 			},
-			{ label: "Intended intake", optional: true },
+			{
+				label: "Intended intake",
+				optional: true,
+				help: "For example, autumn 2027.",
+			},
+			{
+				label: "Preparation stage",
+				optional: true,
+				options: [
+					"Researching programmes",
+					"Preparing documents",
+					"Ready to apply",
+					"Waiting for decisions",
+				],
+			},
+		],
+	},
+	{
+		label: "Guidance",
+		title: "Mentorship preferences",
+		summary:
+			"Describe what support would help and how you prefer to work with a mentor.",
+		questions: [
 			{
 				label: "Guidance needed",
-				help: "Examples include eligibility, application planning, and interview practice.",
+				help: "Separate topics with commas. For example, eligibility review, application planning, interview practice.",
+			},
+			{
+				label: "Communication language",
+				optional: true,
+				help: "List the languages you’re comfortable using with a mentor.",
+			},
+			{
+				label: "Availability",
+				optional: true,
+				help: "For example, weekends or weekday evenings.",
+			},
+			{
+				label: "First mentoring goal",
+				optional: true,
+				help: "What would you like to accomplish in your first conversation?",
 			},
 		],
 	},
@@ -98,9 +152,10 @@ const studentStages: Stage[] = [
 const mentorStages: Stage[] = [
 	education,
 	{
-		title: "Scholarship and mentoring experience",
+		label: "Award",
+		title: "Scholarship award",
 		summary:
-			"Tell us about the award you received and how you can support applicants.",
+			"Describe the award you earned, where you studied and where you are based now.",
 		questions: [
 			{ label: "Scholarship received" },
 			{ label: "Award year" },
@@ -115,6 +170,14 @@ const mentorStages: Stage[] = [
 					"Awarded, not yet started",
 				],
 			},
+		],
+	},
+	{
+		label: "Mentoring",
+		title: "Mentoring experience",
+		summary:
+			"Tell students what you can help them with and what experience you bring.",
+		questions: [
 			{
 				label: "Current work or activities",
 				help: "Summarize your current study, research, job, or volunteering. Do not include employer contact details.",
@@ -124,8 +187,13 @@ const mentorStages: Stage[] = [
 				help: "Which parts of the application can you help students with?",
 			},
 			{
+				label: "Previous mentoring experience",
+				optional: true,
+				help: "Describe relevant peer support, advising, or volunteering.",
+			},
+			{
 				label: "Professional biography",
-				help: "This summary may be visible to students after approval. Leave out private contact details.",
+				help: "Your summary may be visible after approval. Leave out private contact details.",
 			},
 		],
 	},
@@ -159,6 +227,7 @@ export default function OnboardingForm({
 	const [feedback, setFeedback] = useState("");
 	const steps = role === "student" ? studentStages : mentorStages;
 	const section = steps[stage];
+	const stepLabels = [...steps.map((item) => item.label), "Proof"];
 	const proof =
 		role === "student"
 			? "enrolment letter, student ID, or graduation document"
@@ -204,12 +273,11 @@ export default function OnboardingForm({
 	}
 	return (
 		<EntryFrame>
-			<View accessibilityLabel={`Step ${stage + 1} of 3`} style={form.progress}>
-				{[
-					"Education",
-					role === "student" ? "Scholarship goals" : "Experience",
-					"Evidence",
-				].map((label, index) => {
+			<View
+				accessibilityLabel={`Step ${stage + 1} of ${stepLabels.length}`}
+				style={form.progress}
+			>
+				{stepLabels.map((label, index) => {
 					const current = stage === index,
 						complete = index < stage;
 					return (
@@ -236,7 +304,12 @@ export default function OnboardingForm({
 									: "ribbon-outline"
 					}
 					label={role === "student" ? "STUDENT PROFILE" : "MENTOR PROFILE"}
-					title={section?.title ?? "Verify your profile"}
+					title={
+						section?.title ??
+						(role === "student"
+							? "Verify your student status"
+							: "Verify your scholarship award")
+					}
 					summary={
 						section?.summary ??
 						"Provide one private document so an authorized reviewer can confirm your details."
@@ -271,6 +344,7 @@ export default function OnboardingForm({
 																accessibilityRole="radio"
 																accessibilityState={{ checked: selected }}
 																aria-checked={selected}
+																accessibilityLabel={option}
 																onPress={() => change(question.label, option)}
 																style={({ pressed, hovered }: ControlState) => [
 																	form.option,
@@ -351,7 +425,8 @@ export default function OnboardingForm({
 							</Text>
 							{preview ? (
 								<Text style={form.help}>
-									Preview only. No account or document is saved from this build.
+									Document upload is available after you create and verify an
+									account.
 								</Text>
 							) : (
 								<Action

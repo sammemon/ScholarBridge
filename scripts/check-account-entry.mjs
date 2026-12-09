@@ -60,7 +60,7 @@ try {
 		await page.getByRole("radio", { name: "Undergraduate" }).click();
 		for (const [label, value] of Object.entries(education)) await page.getByLabel(label, { exact: true }).fill(value);
 		await continueStep.click();
-		const next = page.getByRole("heading", { name: role === "Mentor" ? "Scholarship and mentoring experience" : "Scholarship goals", exact: true });
+		const next = page.getByRole("heading", { name: role === "Mentor" ? "Scholarship award" : "Scholarship goals", exact: true });
 		await next.waitFor();
 		await page.waitForTimeout(250);
 		const top = await next.boundingBox();
