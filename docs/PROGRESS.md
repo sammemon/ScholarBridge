@@ -117,3 +117,7 @@ Enabled a hosted Supabase Cron check for the published scholarship catalogue and
 ## Version 0.5.8 Gemini pilot candidate
 
 The hosted Express API and Android app support Gemini topic selection for confirmed, allowlisted student and mentor pilot accounts. Gemini receives built-in questions and published scholarship records. Navigator can save approved task suggestions and Copilot returns guidance without task actions. Provider-contract tests exercised both roles with simulated Gemini responses and checked rejection of arbitrary questions and private profile context. The Edge Function was redeployed and returned 200 from `/health` and 401 for anonymous assistant access. Live Gemini requests require the pilot secrets and verified member sessions.
+
+## Version 0.5.9 student workspace
+
+The student home surfaces the saved study goal, preparation progress, active applications, deadlines and catalogue recommendations. Explore includes searchable application guides with official sources. AI and Mentors have their own tabs, with a separate application tracker reachable from Home and Explore. The hosted Gemini API now opens access from verified email and current administrator-approved student or mentor status rather than an email list. Eligible users confirm adult age and presence in Pakistan before requesting a public topic. Private evidence goes through administrator review.

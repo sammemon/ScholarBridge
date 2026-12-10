@@ -19,9 +19,11 @@ type Options =
 export default function AssistantPanel({
 	token,
 	role,
+	openVerification,
 }: {
 	token: string;
 	role: string;
+	openVerification?: () => void;
 }) {
 	const [question, setQuestion] = useState(""),
 		[reply, setReply] = useState<Reply | null>(null),
@@ -30,6 +32,7 @@ export default function AssistantPanel({
 	const [useProfile, setUseProfile] = useState(false);
 	const [options, setOptions] = useState<Options>();
 	const [topic, setTopic] = useState("");
+	const [adultInPakistan, setAdultInPakistan] = useState(false);
 	const [attempt, retry] = useState(0);
 	const topicMode = options?.mode === "topics";
 	useEffect(() => {
@@ -83,7 +86,7 @@ export default function AssistantPanel({
 				},
 				body: JSON.stringify(
 					topicMode
-						? { topic, consent: true }
+						? { topic, consent: true, adultInPakistan }
 						: {
 								question,
 								consent: true,
@@ -130,6 +133,13 @@ export default function AssistantPanel({
 			{options?.mode === "unavailable" && (
 				<>
 					<Text style={t.body}>{options.message}</Text>
+					{openVerification && (
+						<Action
+							label="View verification"
+							tone="light"
+							onPress={openVerification}
+						/>
+					)}
 					<Action
 						label="Check AI availability"
 						tone="light"
@@ -158,6 +168,16 @@ export default function AssistantPanel({
 							}}
 						/>
 					))}
+					<View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+						<Text style={[t.body, { flex: 1 }]}>
+							I am 18 or older and currently in Pakistan.
+						</Text>
+						<Switch
+							accessibilityLabel="I am 18 or older and currently in Pakistan"
+							value={adultInPakistan}
+							onValueChange={setAdultInPakistan}
+						/>
+					</View>
 				</>
 			)}
 			{options?.mode === "question" && (
@@ -212,7 +232,9 @@ export default function AssistantPanel({
 								? "Ask Gemini"
 								: "Send to AI provider"
 					}
-					disabled={busy || !(topicMode ? topic : question.trim())}
+					disabled={
+						busy || !(topicMode ? topic && adultInPakistan : question.trim())
+					}
 					onPress={ask}
 				/>
 			)}

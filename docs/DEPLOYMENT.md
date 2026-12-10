@@ -16,9 +16,9 @@ Store `AI_PROVIDER`, `AI_MODEL`, and `AI_API_KEY` in Supabase Edge Function secr
 
 ### Gemini Free pilot
 
-The Edge Function defaults to Gemini 3.5 Flash-Lite. Create a key in a Google AI Studio project with Free tier access and billing disabled. In Supabase Edge Function Secrets, set `AI_API_KEY` and set `AI_GEMINI_PILOT_EMAILS` to the comma-separated confirmed student and mentor emails of the adult pilot participants in Pakistan. Keep these server-side. The API accepts only built-in public topics for those accounts when Gemini is active. It sends the topic and published scholarship records to Google. Private profile information, documents and experimental admin queue briefings are excluded. The [Gemini API terms](https://aistudio.google.com/docs/terms) describe free-tier data use and access restrictions.
+The Edge Function defaults to Gemini 3.5 Flash-Lite. Set `AI_API_KEY` in Supabase Edge Function Secrets using a Google AI Studio Free project with billing disabled. The API checks email confirmation and the account's current administrator approval for every Gemini request. The app asks the member to confirm they are at least 18 and currently in Pakistan. Requests use built-in topics and published scholarship records. Private evidence, academic profiles and messages stay in ScholarBridge. The [Gemini API terms](https://aistudio.google.com/docs/terms) describe free-tier data use and access restrictions.
 
-Test Navigator and Copilot by signing in as a pilot student and a pilot mentor. Check that Navigator returns tasks the student can save, Copilot returns guidance without tasks, and an account outside the pilot cannot call Gemini. Confirm both live routes before publishing the Android update.
+Test Navigator and Copilot by signing in as a verified student and verified mentor in the current Android build. Check that Navigator returns tasks the student can save, Copilot returns guidance without tasks, and an unapproved account cannot call Gemini.
 
 ## Free-plan availability checks
 

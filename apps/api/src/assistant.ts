@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
@@ -6,6 +7,7 @@ const input = z
 		question: z.string().trim().min(1).max(2000).optional(),
 		topic: z.string().max(60).optional(),
 		consent: z.literal(true),
+		adultInPakistan: z.literal(true).optional(),
 		useAcademicProfile: z.boolean().optional(),
 	})
 	.strict();
@@ -23,13 +25,6 @@ const supportedProviders = new Set([
 	"openai",
 	"openai-compatible",
 ]);
-function configuredPilotEmails(env: NodeJS.ProcessEnv) {
-	return (env.AI_GEMINI_PILOT_EMAILS ?? "")
-		.split(",")
-		.map((email) => email.trim().toLowerCase())
-		.filter(Boolean);
-}
-
 const topics = {
 	student: [
 		{
@@ -72,27 +67,61 @@ const topics = {
 		},
 	],
 } as const;
+type AssistantMember = {
+	db: SupabaseClient;
+	profile: { id: string; role: string };
+	verifiedEmail?: string;
+};
 
 export function assistantConfigured(env: NodeJS.ProcessEnv) {
 	return (
 		supportedProviders.has(env.AI_PROVIDER ?? "") &&
-		Boolean(env.AI_MODEL?.trim() && env.AI_API_KEY?.trim()) &&
-		(env.AI_PROVIDER !== "gemini" || configuredPilotEmails(env).length > 0)
+		Boolean(env.AI_MODEL?.trim() && env.AI_API_KEY?.trim())
 	);
 }
 
 export function assistant(env: NodeJS.ProcessEnv) {
 	const router = Router();
 	const gemini = env.AI_PROVIDER === "gemini";
-	const pilotEmails = new Set(configuredPilotEmails(env));
-	function pilotAllowed(email: unknown) {
-		return typeof email === "string" && pilotEmails.has(email.toLowerCase());
-	}
 	function roleTopics(role: string) {
 		return role === "student" || role === "mentor" ? topics[role] : [];
 	}
-	router.get("/options", (_req, res) => {
-		const { profile, verifiedEmail } = res.locals;
+	async function geminiAccess({ db, profile, verifiedEmail }: AssistantMember) {
+		const table =
+			profile.role === "student"
+				? "student_verifications"
+				: profile.role === "mentor"
+					? "mentor_applications"
+					: null;
+		if (!table)
+			return {
+				status: 403,
+				message: "Gemini is available to verified students and mentors.",
+			};
+		if (!verifiedEmail)
+			return {
+				status: 403,
+				message: "Confirm your account email to use Gemini.",
+			};
+		let review = db.from(table).select("status").eq("user_id", profile.id);
+		if (profile.role === "student")
+			review = review.order("created_at", { ascending: false }).limit(1);
+		const { data, error } = await review.maybeSingle();
+		if (error)
+			return {
+				status: 503,
+				message: "Verification is temporarily unavailable. Try again.",
+			};
+		if (data?.status !== "approved")
+			return {
+				status: 403,
+				message:
+					"Gemini unlocks after your verification is approved in Profile.",
+			};
+		return null;
+	}
+	router.get("/options", async (_req, res) => {
+		const { profile } = res.locals;
 		if (!assistantConfigured(env)) {
 			res.json({
 				mode: "unavailable",
@@ -105,11 +134,11 @@ export function assistant(env: NodeJS.ProcessEnv) {
 			return;
 		}
 		const choices = roleTopics(profile.role);
-		if (!choices.length || !pilotAllowed(verifiedEmail)) {
+		const denied = await geminiAccess(res.locals as AssistantMember);
+		if (denied) {
 			res.json({
 				mode: "unavailable",
-				message:
-					"Gemini is currently available to designated adult pilot accounts.",
+				message: denied.message,
 			});
 			return;
 		}
@@ -129,7 +158,7 @@ export function assistant(env: NodeJS.ProcessEnv) {
 				});
 				return;
 			}
-			const { db, profile, verifiedEmail } = res.locals;
+			const { db, profile } = res.locals;
 			const agent = (
 				{
 					student: "Navigator",
@@ -149,15 +178,19 @@ export function assistant(env: NodeJS.ProcessEnv) {
 					.json({ error: "An AI provider has not been configured." });
 				return;
 			}
-			if (
-				gemini &&
-				(!pilotAllowed(verifiedEmail) || !roleTopics(profile.role).length)
-			) {
-				res.status(403).json({
-					error:
-						"Gemini is currently available to designated adult pilot accounts.",
-				});
-				return;
+			if (gemini) {
+				const denied = await geminiAccess(res.locals as AssistantMember);
+				if (denied) {
+					res.status(denied.status).json({ error: denied.message });
+					return;
+				}
+				if (!payload.data.adultInPakistan) {
+					res.status(400).json({
+						error:
+							"Confirm that you are 18 or older and currently in Pakistan. Update the app if this option is missing.",
+					});
+					return;
+				}
 			}
 			const topic = roleTopics(profile.role).find(
 				(choice) => choice.id === payload.data.topic,

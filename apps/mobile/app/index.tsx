@@ -17,9 +17,19 @@ import GuidedRegistration, {
 } from "../src/GuidedRegistration";
 import Welcome from "../src/Welcome";
 import SupportContact from "../src/SupportContact";
-import { Card, Heading, Shell, type Tab, t } from "../src/Shell";
+import {
+	Card,
+	Heading,
+	MenuRow,
+	Shell,
+	memberTabs,
+	type Tab,
+	t,
+} from "../src/Shell";
 import { color } from "../src/palette";
 import MemberHome from "../src/MemberHome";
+import StudentHome from "../src/StudentHome";
+import Resources from "../src/Resources";
 import Mentor from "../src/Mentor";
 import { db } from "../src/client";
 import { getMember } from "../src/memberData";
@@ -29,6 +39,7 @@ function Member({ session }: { session: Session }) {
 	const [tab, setTab] = useState<Tab>("Home");
 	const [onboarding, setOnboarding] = useState(false);
 	const [section, setSection] = useState("Scholarships");
+	const [catalogueQuery, setCatalogueQuery] = useState("");
 	const [profile, setProfile] = useState<{
 			full_name: string;
 			role: string;
@@ -70,14 +81,18 @@ function Member({ session }: { session: Session }) {
 	}, [guided, role, session.user.id]);
 	const choices =
 		role === "student"
-			? ["Scholarships", "Mentorship", "Explore"]
+			? ["Scholarships", "Resources", "Community"]
 			: role === "mentor"
-				? ["Mentorship", "Explore"]
+				? ["Resources", "Community"]
 				: [];
 	const selected = choices.includes(section) ? section : choices[0];
 	function open(target: Tab, detail?: string) {
 		if (detail) setSection(detail);
 		setTab(target);
+	}
+	function openScholarships(query = "") {
+		setCatalogueQuery(query);
+		open("Explore", "Scholarships");
 	}
 	if (onboarding && (role === "student" || role === "mentor")) {
 		return (
@@ -105,7 +120,13 @@ function Member({ session }: { session: Session }) {
 		);
 	}
 	return (
-		<Shell tab={tab} change={setTab}>
+		<Shell
+			tab={tab}
+			change={setTab}
+			navigation={
+				role === "student" || role === "mentor" ? memberTabs : undefined
+			}
+		>
 			{!profile ? (
 				<Card>
 					<Text style={t.body}>{message || "Loading account…"}</Text>
@@ -121,13 +142,25 @@ function Member({ session }: { session: Session }) {
 				</Card>
 			) : (
 				<>
-					{tab === "Home" && (
+					{tab === "Home" && role === "student" && (
+						<StudentHome
+							userId={session.user.id}
+							name={profile.full_name.trim().split(/\s+/)[0]}
+							openScholarships={openScholarships}
+							openMentors={() => open("Mentors")}
+							openAi={() => open("AI")}
+							openPlan={() => open("Plan")}
+							openResources={() => open("Explore", "Resources")}
+							openVerification={() => setOnboarding(true)}
+						/>
+					)}
+					{tab === "Home" && role !== "student" && (
 						<MemberHome
 							fullName={profile.full_name}
 							role={profile.role}
 							openScholarships={() => open("Explore", "Scholarships")}
-							openMentorship={() => open("Explore", "Mentorship")}
-							openPlan={() => open("Plan")}
+							openMentorship={() => open("Mentors")}
+							openPlan={() => open("AI")}
 							openProfile={() => open("Profile")}
 						/>
 					)}
@@ -141,50 +174,83 @@ function Member({ session }: { session: Session }) {
 								{choices.map((item) => (
 									<Action
 										key={item}
-										label={item === "Explore" ? "Community" : item}
+										label={item}
 										tone={selected === item ? "primary" : "light"}
-										onPress={() => setSection(item)}
+										onPress={() =>
+											item === "Scholarships"
+												? openScholarships()
+												: setSection(item)
+										}
 									/>
 								))}
 							</View>
-							{selected === "Explore" ? (
-								<Explore id={session.user.id} role={profile.role} />
-							) : selected === "Scholarships" ? (
-								<Scholarships />
-							) : (
-								selected && (
-									<Workspace
-										key={selected}
-										role={profile.role}
-										id={session.user.id}
-										section={selected}
-									/>
-								)
-							)}
-						</>
-					)}
-					{tab === "Plan" && (
-						<>
-							<Heading
-								title={role === "mentor" ? "Mentor tools" : "Application plan"}
-							/>
-							{role === "student" && (
+							{role === "student" && selected === "Scholarships" && (
 								<>
-									<Scholarships view="plan" />
-									<AssignedTasks memberRole="student" />
-									<Workspace
-										role={profile.role}
-										id={session.user.id}
-										section="Preparation"
+									<MenuRow
+										icon="list-outline"
+										title="Application tracker"
+										detail="Saved programmes, deadlines and preparation tasks."
+										onPress={() => open("Plan")}
+									/>
+									<Scholarships
+										key={catalogueQuery}
+										initialQuery={catalogueQuery}
 									/>
 								</>
 							)}
-							{(role === "student" || role === "mentor") && (
-								<AssistantPanel
-									token={session.access_token}
-									role={profile.role}
-								/>
+							{selected === "Resources" && <Resources />}
+							{selected === "Community" && (
+								<Explore id={session.user.id} role={profile.role} />
 							)}
+						</>
+					)}
+					{tab === "Mentors" && (role === "student" || role === "mentor") && (
+						<>
+							<Heading
+								title="Peer mentorship"
+								summary={
+									role === "student"
+										? "Find a mentor and manage messages, tasks and document reviews."
+										: "Manage availability, student requests and active mentorships."
+								}
+							/>
+							<Workspace
+								role={profile.role}
+								id={session.user.id}
+								section="Mentorship"
+							/>
+						</>
+					)}
+					{tab === "AI" && (role === "student" || role === "mentor") && (
+						<>
+							<Heading
+								title={
+									role === "student"
+										? "Scholarship guidance"
+										: "Mentor guidance"
+								}
+								summary="Prepare your next steps using guidance grounded in published scholarship sources."
+							/>
+							<AssistantPanel
+								token={session.access_token}
+								role={profile.role}
+								openVerification={() => setOnboarding(true)}
+							/>
+						</>
+					)}
+					{tab === "Plan" && role === "student" && (
+						<>
+							<Heading
+								title="Application tracker"
+								summary="Track saved programmes, next deadlines and the tasks you need to finish."
+							/>
+							<Scholarships view="plan" />
+							<AssignedTasks memberRole="student" />
+							<Workspace
+								role={profile.role}
+								id={session.user.id}
+								section="Preparation"
+							/>
 						</>
 					)}
 					{tab === "Profile" && (

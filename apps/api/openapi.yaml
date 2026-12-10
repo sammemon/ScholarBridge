@@ -65,6 +65,7 @@ paths:
               properties:
                 question: {type: string, maxLength: 2000}
                 topic: {type: string, maxLength: 60}
+                adultInPakistan: {const: true, description: Required with a Gemini topic}
                 useAcademicProfile: {type: boolean}
                 consent: {const: true}
       responses:

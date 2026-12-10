@@ -21,21 +21,30 @@ function setup(
 	reply = guidance,
 	provider = "openai-compatible",
 	verifiedEmail = "pilot@example.invalid",
+	reviewStatus = "approved",
 ) {
 	const insert = vi.fn(() => ({
 		select: () => ({
 			single: async () => ({ data: { id: "draft" }, error: null }),
 		}),
 	}));
+	const verification = {
+		order: () => verification,
+		limit: () => verification,
+		maybeSingle: async () => ({ data: { status: reviewStatus } }),
+	};
 	const db = {
-		from: (name: string) =>
-			name === "scholarships"
-				? {
-						select: () => ({
-							eq: () => ({ limit: async () => ({ data: [source] }) }),
-						}),
-					}
-				: { insert },
+		from(name: string) {
+			if (name === "scholarships")
+				return {
+					select: () => ({
+						eq: () => ({ limit: async () => ({ data: [source] }) }),
+					}),
+				};
+			if (name === "student_verifications" || name === "mentor_applications")
+				return { select: () => ({ eq: () => verification }) };
+			return { insert };
+		},
 	};
 	vi.stubGlobal(
 		"fetch",
@@ -75,7 +84,6 @@ function setup(
 			AI_PROVIDER: provider,
 			AI_MODEL: "fixture",
 			AI_API_KEY: "test-only",
-			AI_GEMINI_PILOT_EMAILS: "pilot@example.invalid",
 		}),
 	);
 	return { app, insert };
@@ -105,12 +113,20 @@ it("returns a read-only mentor draft", async () => {
 	expect(body.tasks).toEqual([]);
 	expect(body.sources[0].id).toBe(source.id);
 });
-it("rejects non-members of the Gemini pilot and keeps student data out of provider requests", async () => {
-	const denied = setup("student", guidance, "gemini", "other@example.invalid");
+it("denies unapproved students and keeps private data out of Gemini requests", async () => {
+	const denied = setup(
+		"student",
+		guidance,
+		"gemini",
+		"student@example.invalid",
+		"submitted",
+	);
+	const permission = { consent: true, adultInPakistan: true };
 	await request(denied.app)
 		.post("/")
-		.send({ topic: "eligibility", consent: true })
+		.send({ topic: "eligibility", ...permission })
 		.expect(403);
+	expect(fetch).not.toHaveBeenCalled();
 	const { app, insert } = setup("student", guidance, "gemini");
 	await request(app)
 		.get("/options")
@@ -123,20 +139,24 @@ it("rejects non-members of the Gemini pilot and keeps student data out of provid
 		});
 	await request(app)
 		.post("/")
-		.send({ topic: "eligibility", question: "Private input", consent: true })
+		.send({ topic: "eligibility", question: "Private input", ...permission })
 		.expect(400);
 	await request(app)
 		.post("/")
-		.send({ topic: "eligibility", useAcademicProfile: true, consent: true })
+		.send({ topic: "eligibility", useAcademicProfile: true, ...permission })
 		.expect(400);
 	await request(app)
 		.post("/")
-		.send({ topic: "letter-review", consent: true })
+		.send({ topic: "letter-review", ...permission })
+		.expect(400);
+	await request(app)
+		.post("/")
+		.send({ topic: "eligibility", consent: true })
 		.expect(400);
 	expect(fetch).not.toHaveBeenCalled();
 	const { body } = await request(app)
 		.post("/")
-		.send({ topic: "eligibility", consent: true })
+		.send({ topic: "eligibility", ...permission })
 		.expect(200);
 	expect(body.tasks).toEqual(guidance.tasks);
 	const [url, config] = vi.mocked(fetch).mock.calls[0];
@@ -157,11 +177,22 @@ it("rejects non-members of the Gemini pilot and keeps student data out of provid
 	);
 });
 it("keeps Gemini Copilot read-only for the assigned mentor role", async () => {
+	const payload = {
+		topic: "letter-review",
+		consent: true,
+		adultInPakistan: true,
+	};
+	const suspended = setup(
+		"mentor",
+		guidance,
+		"gemini",
+		"mentor@example.invalid",
+		"suspended",
+	);
+	await request(suspended.app).post("/").send(payload).expect(403);
+	expect(fetch).not.toHaveBeenCalled();
 	const { app, insert } = setup("mentor", guidance, "gemini");
-	const { body } = await request(app)
-		.post("/")
-		.send({ topic: "letter-review", consent: true })
-		.expect(200);
+	const { body } = await request(app).post("/").send(payload).expect(200);
 	expect(body.tasks).toEqual([]);
 	expect(insert).toHaveBeenCalledWith(
 		expect.objectContaining({ agent: "Copilot" }),

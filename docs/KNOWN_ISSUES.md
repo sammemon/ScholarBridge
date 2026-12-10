@@ -1,16 +1,26 @@
-# Remaining work
+# ScholarBridge remaining work
 
-## Service configuration and device validation
+The Supabase database, Express API, and admin dashboard are online. Android 0.5.8 is a development-signed preview. The Gemini screens and API contract passed fixture tests. Live replies on verified accounts are still an acceptance item.
 
-The hosted Supabase project, Express API and admin dashboard are deployed. The public release still needs a configured AI provider, a designated administrator account, an owner-controlled Android signing key and a device acceptance run. Verify real account confirmation, recovery, session restoration, private uploads, evidence resubmission, Realtime delivery and account switching on the candidate. SQL regressions use PGlite and a small Auth and Storage harness. The hosted document-review policy check used a rolled-back fixture.
+## 1. Get the FYP pilot working
 
-## Product gaps
+- [ ] Rotate the Google AI Studio key in Supabase Edge Function Secrets before the pilot.
+- [ ] Test live Navigator and Copilot with administrator-approved adult students and mentors in Pakistan. Verify sources, student task saving, and denial for an account awaiting approval.
+- [ ] Designate the first administrator and verify mentor evidence review and approval in the hosted dashboard.
+- [ ] Run the end-to-end flow on an Android phone. Cover sign-up and email confirmation, password recovery, restart and account switching, private evidence upload, mentor approval, messaging, assigned tasks, and PDF feedback.
+- [ ] Run the FYP pilot and capture results for usability, match relevance, AI usefulness, and failure cases. Update the demo instructions and acceptance record.
 
-- Native dashboards need closer visual alignment with the prototype, role-specific home summaries, accessibility checks, saved scholarship filters, reminders and notification delivery.
-- Extend the catalogue and eligibility rules beyond the Erasmus Mundus programme family. Verify all programme-specific sources and deadlines first.
-- Add milestone tracking, mentorship feedback, message pagination and read receipts, blocking, account deletion requests and mentor incentives. Add document withdrawal and retention controls for shared PDFs.
-- Complete community reactions, richer publishing categories, resource search and administrative account management.
-- Expand AI retrieval to consented student context and assigned mentees. Build document feedback, richer Sentinel briefings, tamper-resistant execution logs and usage limits. Validate all providers against live models.
-- Evidence uploads and case creation use separate requests. Reconcile orphaned objects if submission fails after upload. Validate uploaded file contents server-side.
-- Complete native and browser end-to-end suites, CI verification, the pilot study, production provisioning and signed mobile builds. Screenshots of authenticated workflows require configured test accounts.
+## 2. Finish the product workflows
+
+- [ ] Add deadline reminders and notifications. Expand eligibility checks and the catalogue with verified official sources.
+- [ ] Add mentorship milestones and participant feedback, message pagination and read receipts, blocking, and account deletion requests.
+- [ ] Add shared PDF withdrawal and retention controls, clean up incomplete evidence submissions, and verify file contents server-side.
+- [ ] Add community reactions, resource search, and administrative account management. Review accessibility and role-specific dashboard navigation on physical devices.
+- [ ] Improve AI quota controls and review logging. Evaluate a privacy-preserving evidence review workflow. The Gemini Free integration uses public material and the administrator decides verification.
+
+## 3. Prepare public distribution
+
+- [ ] Set up an owner-controlled Android signing key, test installation and upgrades using that key, and publish after device acceptance.
+- [ ] Confirm staffing, support, and restore procedures, and review privacy and release checks before opening enrollment beyond the pilot.
+- [ ] Configure and verify signed iOS distribution if it remains in scope for the semester.
 

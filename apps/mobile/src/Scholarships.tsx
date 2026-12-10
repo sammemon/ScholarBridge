@@ -42,12 +42,14 @@ type Scholarship = {
 
 export default function Scholarships({
 	view = "catalogue",
+	initialQuery = "",
 }: {
 	view?: "catalogue" | "plan";
+	initialQuery?: string;
 }) {
 	const [catalogue, setCatalogue] = useState<Scholarship[]>([]);
 	const [applications, setApplications] = useState<Application[]>([]);
-	const [query, setQuery] = useState("");
+	const [query, setQuery] = useState(initialQuery);
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState(false);
 	const [revision, setRevision] = useState(0);

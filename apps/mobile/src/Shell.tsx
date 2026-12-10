@@ -12,12 +12,21 @@ import {
 import { color } from "./palette";
 
 export const tabs = ["Home", "Explore", "Plan", "Profile"] as const;
-export type Tab = (typeof tabs)[number];
+export const memberTabs = [
+	"Home",
+	"Explore",
+	"AI",
+	"Mentors",
+	"Profile",
+] as const;
+export type Tab = (typeof tabs)[number] | (typeof memberTabs)[number];
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 const icons: Record<Tab, [IconName, IconName]> = {
 	Home: ["home-outline", "home"],
 	Explore: ["compass-outline", "compass"],
 	Plan: ["list-outline", "list"],
+	AI: ["sparkles-outline", "sparkles"],
+	Mentors: ["people-outline", "people"],
 	Profile: ["person-outline", "person"],
 };
 export function Mark({ size = 34 }: { size?: number }) {
@@ -43,11 +52,13 @@ export function Shell({
 	tab,
 	change,
 	demo,
+	navigation = tabs,
 	children,
 }: {
 	tab: Tab;
 	change: (tab: Tab) => void;
 	demo?: boolean;
+	navigation?: readonly Tab[];
 	children: ReactNode;
 }) {
 	return (
@@ -64,8 +75,10 @@ export function Shell({
 				{children}
 			</ScrollView>
 			<View style={t.nav} accessibilityRole="tablist">
-				{tabs.map((item) => {
-					const selected = item === tab;
+				{navigation.map((item) => {
+					const selected =
+						item === tab ||
+						(item === "Home" && tab === "Plan" && !navigation.includes("Plan"));
 					return (
 						<Pressable
 							key={item}
