@@ -8,6 +8,12 @@ Set `SCHOLARBRIDGE_SUPABASE_URL` and `SCHOLARBRIDGE_SUPABASE_PUBLIC_KEY` in the 
 
 Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` as GitHub Actions variables for a connected Android preview. Mobile profile loading and onboarding use Supabase regardless of API availability. Set `EXPO_PUBLIC_API_URL` to the live Express URL for the AI features. Set backend AI credentials only in the API host’s secret store.
 
+## Express on Supabase Edge Functions
+
+The connected project's API base URL is `https://oolasmtbyljpkcdcmxkh.supabase.co/functions/v1/scholarbridge-api`. Run `node scripts/package-edge-api.mjs` from the repo root to prepare the four deployment files. The package reuses the Express application and the npm lockfile. Deploy the files as the `scholarbridge-api` Edge Function with `index.ts` as the entrypoint and `deno.json` as the import map. Express verifies the user token on all `/v1` routes and uses that token for database access. Supabase supplies the project URL and legacy public key to the function.
+
+Store `AI_PROVIDER`, `AI_MODEL`, and `AI_API_KEY` in Supabase Edge Function secrets. If a custom OpenAI-compatible provider requires an API base URL, also set `AI_BASE_URL`. Verify `GET /health`, `GET /ready`, and a real signed-in AI request before distributing a build with AI enabled.
+
 ## Android public build
 
 Use the **Android distribution APK** workflow once a dedicated ScholarBridge Supabase project and the live HTTPS API are ready. Set the repository variables `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` (a publishable key also works), and `EXPO_PUBLIC_API_URL`. Store the organization-owned release keystore as `ANDROID_RELEASE_KEYSTORE_BASE64`. Set `ANDROID_RELEASE_KEY_ALIAS`, `ANDROID_RELEASE_KEYSTORE_PASSWORD`, and `ANDROID_RELEASE_KEY_PASSWORD` as Actions secrets.

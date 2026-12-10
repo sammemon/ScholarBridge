@@ -2,7 +2,7 @@
 
 ## Service configuration and device validation
 
-The hosted Supabase project is connected. The public release still needs a live Express API, a configured AI provider, a deployed admin dashboard, an owner-controlled Android signing key and a device acceptance run. Verify real account confirmation, recovery, session restoration, private uploads, evidence resubmission, Realtime delivery and account switching on the candidate. SQL regressions use PGlite and a small Auth and Storage harness. The hosted document-review policy check used a rolled-back fixture.
+The hosted Supabase project and Express API are connected. The public release still needs a configured AI provider, a deployed admin dashboard, a designated administrator account, an owner-controlled Android signing key and a device acceptance run. Verify real account confirmation, recovery, session restoration, private uploads, evidence resubmission, Realtime delivery and account switching on the candidate. SQL regressions use PGlite and a small Auth and Storage harness. The hosted document-review policy check used a rolled-back fixture.
 
 ## Product gaps
 
