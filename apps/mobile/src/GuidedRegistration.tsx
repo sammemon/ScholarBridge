@@ -48,14 +48,12 @@ export async function readOnboardingReview(
 export default function GuidedRegistration({
 	role,
 	userId,
-	token,
 	done,
 	back,
 	onStepChange,
 }: {
 	role: OnboardingRole;
 	userId: string;
-	token: string;
 	done: () => void;
 	back: () => void;
 	onStepChange?: () => void;
@@ -72,7 +70,7 @@ export default function GuidedRegistration({
 		Promise.all([
 			readOnboardingReview(role, userId),
 			role === "student"
-				? getAcademicDraft(userId, token)
+				? getAcademicDraft(userId)
 				: Promise.resolve(null),
 		]).then(
 			([current, academic]) => {
@@ -96,7 +94,7 @@ export default function GuidedRegistration({
 		return () => {
 			active = false;
 		};
-	}, [role, userId, token, revision]);
+	}, [role, userId, revision]);
 	async function pick() {
 		setError("");
 		try {
@@ -144,7 +142,7 @@ export default function GuidedRegistration({
 			const bucket =
 				role === "student" ? "student-evidence" : "mentor-evidence";
 			if (role === "student") {
-				await saveAcademicDraft(userId, token, {
+				await saveAcademicDraft(userId, {
 					details: { ...initial, ...answers },
 					step: 4,
 					complete: true,

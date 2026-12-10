@@ -15,6 +15,12 @@ paths:
       security: []
       responses:
         '200': {description: Process is running}
+  /ready:
+    get:
+      security: []
+      responses:
+        '200': {description: Supabase and a supported AI provider are configured}
+        '503': {description: At least one required service is missing configuration}
   /v1/me:
     get:
       responses:

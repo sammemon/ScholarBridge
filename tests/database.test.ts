@@ -213,3 +213,59 @@ it("only lets active approved mentors assign tasks and their students change com
 	await login(taskMentor);
 	await expect(assign()).rejects.toThrow();
 });
+
+it("shares only uploaded drafts with the active verified mentor and keeps feedback with the student", async () => {
+	await db.exec("reset role");
+	const reviewer = "00000000-0000-4000-8000-000000000008";
+	await db.query("insert into auth.users values ($1,$2)", [reviewer, JSON.stringify({ role: "mentor" })]);
+	const proof = reviewer + "/award.pdf";
+	await db.query("insert into storage.objects values ('mentor-evidence',$1)", [proof]);
+	await db.query("insert into mentor_applications(user_id,biography,scholarship,evidence_path,status,reason) values($1,'Mentor','Award',$2,'approved','Reviewed')", [reviewer, proof]);
+	await db.query("insert into mentor_offers values($1,true,1,'{}')", [reviewer]);
+	const mentorship = (await db.query<{ id: string }>(
+		"insert into mentorships(student_id,mentor_id,goal,weeks,status,end_at) values($1,$2,'Review application',4,'active',now()+interval '1 day') returning id",
+		[student, reviewer],
+	)).rows[0].id;
+	const start = () => db.query<{ id: string; file_path: string }>(
+		"insert into document_reviews(mentorship_id,title) values($1,'CV') returning id,file_path",
+		[mentorship],
+	);
+	await login(other);
+	await expect(start()).rejects.toThrow();
+	await login(student);
+	const { id, file_path: path } = (await start()).rows[0];
+	const share = () => db.query("update document_reviews set shared=true where id=$1 returning id", [id]);
+	const upload = () => db.query("insert into storage.objects values('mentorship-documents',$1)", [path]);
+	const documents = () => db.query("select id from document_reviews where id=$1", [id]);
+	const file = () => db.query("select name from storage.objects where bucket_id='mentorship-documents' and name=$1", [path]);
+	const feedback = () => db.query("insert into document_review_feedback(review_id,body) values($1,'Add evidence of your impact.')", [id]);
+	await expect(share()).rejects.toThrow();
+	await expect(feedback()).rejects.toThrow();
+	await login(reviewer);
+	await expect(upload()).rejects.toThrow();
+	await login(student);
+	await upload();
+	await login(reviewer);
+	expect((await documents()).rows).toEqual([]);
+	expect((await file()).rows).toEqual([]);
+	await expect(feedback()).rejects.toThrow();
+	await login(student);
+	expect((await share()).rows).toEqual([{ id }]);
+	await login(other);
+	expect((await documents()).rows).toEqual([]);
+	expect((await file()).rows).toEqual([]);
+	await login(admin);
+	expect((await file()).rows).toEqual([]);
+	await login(reviewer);
+	expect((await documents()).rows).toEqual([{ id }]);
+	expect((await file()).rows).toEqual([{ name: path }]);
+	await feedback();
+	await expect(feedback()).rejects.toThrow();
+	await db.exec("reset role");
+	await db.query("update mentorships set end_at=now()-interval '1 day' where id=$1", [mentorship]);
+	await login(reviewer);
+	expect((await file()).rows).toEqual([]);
+	expect((await db.query("select body from document_review_feedback where review_id=$1", [id])).rows).toEqual([]);
+	await login(student);
+	expect((await db.query("select body from document_review_feedback where review_id=$1", [id])).rows).toEqual([{ body: "Add evidence of your impact." }]);
+});

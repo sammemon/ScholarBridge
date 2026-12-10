@@ -16,6 +16,20 @@ export const answer = z
 		uncertainty: z.string().max(1000),
 	})
 	.strict();
+const supportedProviders = new Set([
+	"gemini",
+	"anthropic",
+	"openai",
+	"openai-compatible",
+]);
+
+export function assistantConfigured(env: NodeJS.ProcessEnv) {
+	return (
+		supportedProviders.has(env.AI_PROVIDER ?? "") &&
+		Boolean(env.AI_MODEL?.trim() && env.AI_API_KEY?.trim())
+	);
+}
+
 export function assistant(env: NodeJS.ProcessEnv) {
 	const router = Router();
 	router.post(
@@ -41,7 +55,9 @@ export function assistant(env: NodeJS.ProcessEnv) {
 				res.sendStatus(403);
 				return;
 			}
-			if (!env.AI_API_KEY || !env.AI_MODEL || !env.AI_PROVIDER) {
+			const model = env.AI_MODEL?.trim();
+			const key = env.AI_API_KEY?.trim();
+			if (!model || !key || !assistantConfigured(env)) {
 				res
 					.status(503)
 					.json({ error: "An AI provider has not been configured." });
@@ -106,8 +122,6 @@ export function assistant(env: NodeJS.ProcessEnv) {
 					sources: catalogue.data,
 					academicContext,
 				});
-				const model = env.AI_MODEL,
-					key = env.AI_API_KEY;
 				let url: string, headers: Record<string, string>, body: unknown;
 				switch (env.AI_PROVIDER) {
 					case "gemini":

@@ -1,4 +1,4 @@
-import { assistant } from "./assistant";
+import { assistant, assistantConfigured } from "./assistant";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -30,6 +30,13 @@ export function createApp(env: NodeJS.ProcessEnv = process.env) {
 	);
 	app.get("/health", (_req, res) => {
 		res.json({ status: "ok" });
+	});
+	app.get("/ready", (_req, res) => {
+		const auth = Boolean(
+			env.SUPABASE_URL?.trim() && env.SUPABASE_ANON_KEY?.trim(),
+		);
+		const ai = assistantConfigured(env);
+		res.status(auth && ai ? 200 : 503).json({ auth, ai });
 	});
 	app.use("/v1", async (req, res, next) => {
 		const token = req.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];

@@ -26,10 +26,14 @@ if (!key.startsWith("sb_publishable_") && !anon) {
 
 const probes = [
 	{ name: "Supabase Auth", url: supabase + "/auth/v1/settings", headers: { apikey: key } },
-	{ name: "ScholarBridge API", url: api + "/health" },
+	{ name: "ScholarBridge API readiness", url: api + "/ready" },
 ];
 await Promise.all(probes.map(async ({ name, url, headers }) => {
 	const response = await fetch(url, { headers, redirect: "error", signal: AbortSignal.timeout(30000) });
 	if (!response.ok) throw new Error(`${name} is unavailable (HTTP ${response.status}).`);
+	if (url === api + "/ready") {
+		const status = await response.json();
+		if (status.auth !== true || status.ai !== true) throw new Error("The ScholarBridge API is missing Auth or AI configuration.");
+	}
 }));
 console.log("Public Supabase and API endpoints responded, and signing settings are present.");

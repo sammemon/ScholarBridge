@@ -99,3 +99,9 @@ The welcome screen puts Get started after the feature summary. A mint bridge-and
 Version 0.5.5 replaces the illustrated mark with a brushed brass SB monogram. The Android adaptive foreground, launcher icon, startup screen, and in-app header use the new design. The adaptive foreground is centered with a transparent safe area. The landing order, searchable onboarding options, and mentor-assigned tasks ship in this Android update.
 
 Version 0.5.6 adds an open book in matching brushed brass below the SB monogram. The combined emblem is centered across the launcher, startup, and in-app placements.
+
+## Version 0.5.7 private document review
+
+Students can share a PDF from an active mentorship. The assigned, approved mentor can open the PDF and send one feedback entry during the mentorship. The student can read feedback after it ends. A private Supabase Storage bucket limits uploads to 5 MB PDFs. Interrupted uploads leave a private draft that the student can finish. The SQL regression covers sharing before upload, participant isolation, feedback and mentor access after expiry. A rolled-back hosted check verified the policies. A 360 px browser fixture exercised student upload, mentor feedback and student retrieval.
+
+Mobile profile and onboarding reads and writes use Supabase independently of the Express API. The public Android build now checks API configuration through `/ready`. An authenticated live AI request and physical-phone acceptance remain separate checks.

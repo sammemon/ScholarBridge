@@ -10,6 +10,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Card, IconTile, t } from "./Shell";
 import { color } from "./palette";
 import AssignedTasks from "./AssignedTasks";
+import DocumentReviews from "./DocumentReviews";
 import { db } from "./client";
 import { Action, Field, s } from "./ui";
 type Offer = {
@@ -72,6 +73,7 @@ export default function Workspace({
 		[traits, setTraits] = useState<Record<string, string>>({});
 	const [tasks, setTasks] = useState<Task[]>([]);
 	const [assignmentCase, setAssignmentCase] = useState("");
+	const [reviewCase, setReviewCase] = useState("");
 	useEffect(() => {
 		let live = true;
 		setReady(false);
@@ -442,6 +444,21 @@ export default function Workspace({
 										setMessages([]);
 										select(c.id);
 									}}
+								/>
+							)}
+							{!!c.end_at && (
+								<Action
+									tone="light"
+									label={reviewCase === c.id ? "Hide document review" : "Document review"}
+									onPress={() => setReviewCase(reviewCase === c.id ? "" : c.id)}
+								/>
+							)}
+							{reviewCase === c.id && (
+								<DocumentReviews
+									key={c.id}
+									mentorshipId={c.id}
+									memberRole={role}
+									canShare={c.status === "active" && c.end_at !== null && Date.parse(c.end_at) > Date.now()}
 								/>
 							)}
 						</Card>

@@ -37,7 +37,7 @@ function Member({ session }: { session: Session }) {
 		[retry, setRetry] = useState(0);
 	useEffect(() => {
 		let active = true;
-		getMember(session.user.id, session.access_token)
+		getMember(session.user.id)
 			.then((p) => {
 				if (active) setProfile(p);
 			})
@@ -47,7 +47,7 @@ function Member({ session }: { session: Session }) {
 		return () => {
 			active = false;
 		};
-	}, [session.access_token, session.user.id, retry]);
+	}, [session.user.id, retry]);
 	const role = profile?.role;
 	const guided = session.user.user_metadata?.guided_onboarding === true;
 	useEffect(() => {
@@ -89,7 +89,6 @@ function Member({ session }: { session: Session }) {
 				<GuidedRegistration
 					role={role}
 					userId={session.user.id}
-					token={session.access_token}
 					onStepChange={() =>
 						onboardingScroll.current?.scrollTo({ y: 0, animated: false })
 					}
@@ -199,10 +198,7 @@ function Member({ session }: { session: Session }) {
 								/>
 							)}
 							{role === "student" ? (
-								<Academic
-									userId={session.user.id}
-									token={session.access_token}
-								/>
+								<Academic userId={session.user.id} />
 							) : role === "mentor" ? (
 								<Mentor userId={session.user.id} />
 							) : (
