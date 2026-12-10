@@ -24,8 +24,13 @@ try {
     const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
     const token = [encode({alg:'HS256',typ:'JWT'}), encode({sub:id,role:'authenticated',exp:expires}), 'fixture'].join('.');
     const writes=[];
+    let evidenceReads=0;
     await page.route('https://fixture.invalid/**',async route=>{
       const request=route.request(), path=new URL(request.url()).pathname;
+      if(path.startsWith('/storage/v1/object/') && path.endsWith('/mentor-evidence/'+id+'/test.pdf')){
+        evidenceReads++;
+        return route.fulfill({status:200,contentType:'application/pdf',body:evidenceReads===1?'wrong format':'%PDF-1.7\nfixture'});
+      }
       let data=[];
       if(path==='/auth/v1/token') data={access_token:token,refresh_token:'fixture',token_type:'bearer',expires_in:3600,expires_at:expires,user:{id,aud:'authenticated',role:'authenticated',email:'test@example.invalid',app_metadata:{},user_metadata:{},created_at:new Date().toISOString()}};
       if(path.endsWith('/profiles') && request.method()==='GET') data={role,full_name:'Test reviewer'};
@@ -44,6 +49,12 @@ try {
       assert.equal(await page.getByRole('button',{name:'Approve',exact:true}).count(),0);
     } else {
       const approve=page.getByRole('button',{name:'Approve',exact:true});
+      const fileCheck=page.getByRole('button',{name:'Run evidence file check'});
+      await fileCheck.click();
+      await page.getByText('File check failed. The file signature and document format need review.').waitFor();
+      await fileCheck.click();
+      await page.getByText(/^PDF format verified/).waitFor();
+      assert.equal(writes.length,0);
       await approve.click();
       await page.getByText('Record a reason for this decision.').waitFor();
       assert.equal(writes.length,0);

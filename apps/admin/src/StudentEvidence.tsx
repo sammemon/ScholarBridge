@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import EvidenceCheck from "./EvidenceCheck";
 
 type Review = {
 	id: string;
@@ -88,6 +89,12 @@ export default function StudentEvidence({ db }: { db: SupabaseClient }) {
 					<p>
 						{row.institution} · {row.academic_status}
 					</p>
+					<EvidenceCheck
+						key={row.evidence_path}
+						db={db}
+						bucket="student-evidence"
+						path={row.evidence_path}
+					/>
 					<button
 						type="button"
 						onClick={async () => {

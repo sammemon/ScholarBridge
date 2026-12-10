@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { createClient, type Session } from "@supabase/supabase-js";
 import Operations from "./Operations";
 import StudentEvidence from "./StudentEvidence";
+import EvidenceCheck from "./EvidenceCheck";
 import "./style.css";
 const url = import.meta.env.VITE_SUPABASE_URL,
 	key = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -113,6 +114,14 @@ function Review({ session }: { session: Session }) {
 							</dl>
 						)}
 					<p>{r.reason}</p>
+					{db && (
+						<EvidenceCheck
+							key={r.evidence_path}
+							db={db}
+							bucket="mentor-evidence"
+							path={r.evidence_path}
+						/>
+					)}
 					<button
 						type="button"
 						onClick={async () => {
