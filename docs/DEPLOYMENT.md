@@ -14,6 +14,14 @@ The connected project's API base URL is `https://oolasmtbyljpkcdcmxkh.supabase.c
 
 Store `AI_PROVIDER`, `AI_MODEL`, and `AI_API_KEY` in Supabase Edge Function secrets. If a custom OpenAI-compatible provider requires an API base URL, also set `AI_BASE_URL`. Verify `GET /health`, `GET /ready`, and a real signed-in AI request before distributing a build with AI enabled.
 
+## Free-plan availability checks
+
+The **Check hosted ScholarBridge backend** GitHub workflow verifies PostgreSQL through the Data API, Supabase Auth settings, and Express health three times daily. It uses the same publishable key as the mobile app and reads no member data. Re-run it from GitHub Actions to verify the live environment before a demo.
+
+Supabase Cron independently checks that the database contains a published scholarship three times daily. To enable it in another hosted project, apply the database migrations and run `supabase/operations/schedule-catalogue-check.sql` as the database administrator. Check the job history in Supabase **Integrations → Cron**.
+
+Supabase Free can pause a project after a week of low database activity. These jobs add checks and database activity, and the free plan can still pause. GitHub can disable scheduled workflows in an inactive public repository after 60 days. Supabase Cron only runs while the database is available. If the project pauses, use **Resume project** in the Supabase dashboard, then verify both schedules. See the [Supabase pause policy](https://supabase.com/docs/guides/platform/free-project-pausing) and [GitHub scheduling limits](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+
 ## Administrator dashboard
 
 The dashboard runs at [ScholarBridge Administration](https://sammemon.github.io/ScholarBridge/). The GitHub Pages workflow uses only published client settings. Supabase Auth and row-level policies restrict the review queues, evidence and moderation actions to accounts with the administrator role. Ask the project owner to designate an existing confirmed ScholarBridge account before provisioning the first administrator. The same checkout can still be built for Vercel using `vercel.json`.

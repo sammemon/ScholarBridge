@@ -1,0 +1,30 @@
+name: Check hosted ScholarBridge backend
+on:
+  schedule:
+    - cron: '23 0,8,16 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      PROJECT_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      PUBLIC_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Check PostgreSQL, Auth and Express
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${PROJECT_URL:?Set EXPO_PUBLIC_SUPABASE_URL}"
+          : "${PUBLIC_KEY:?Set EXPO_PUBLIC_SUPABASE_ANON_KEY}"
+          probe() {
+            local label="$1" url="$2" assertion="$3"
+            curl --fail --silent --show-error --retry 2 --max-time 15 \
+              --retry-max-time 40 --header "apikey: $PUBLIC_KEY" "$url" \
+              | jq --exit-status "$assertion" >/dev/null
+            printf '%s responded successfully\n' "$label"
+          }
+          probe PostgreSQL "$PROJECT_URL/rest/v1/rpc/backend_database_health" '. == true'
+          probe Auth "$PROJECT_URL/auth/v1/settings" '.external.email == true and .disable_signup == false'
+          probe Express "$PROJECT_URL/functions/v1/scholarbridge-api/health" '.status == "ok"'

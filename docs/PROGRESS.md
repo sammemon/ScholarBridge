@@ -109,3 +109,7 @@ Mobile profile and onboarding reads and writes use Supabase independently of the
 GitHub verification and the Android arm64 build and publish workflows passed for `v0.5.7-preview`. Render required card verification on the free plan, so the Express API was deployed to the existing Supabase project as `scholarbridge-api`. Hosted `/health` returned 200, unauthenticated `/v1/me` returned 401, and `/ready` reported Auth configured and AI missing. The GitHub APK download returned 200.
 
 The admin dashboard was deployed at [ScholarBridge Administration](https://sammemon.github.io/ScholarBridge/). The browser fixture verified that a student is denied administration access and that an administrator must record a reason before approving mentor evidence. The hosted project was checked and still needs its first administrator designated.
+
+## Semester availability
+
+Enabled a hosted Supabase Cron check for the published scholarship catalogue and added a scheduled GitHub Actions smoke check for the Data API, email Auth settings, and Express. Both schedules run three times daily. The public Data API function uses caller permissions and returns only a boolean. Local database regressions passed and direct live requests confirmed PostgreSQL, Auth and Express respond on the connected Free project.
