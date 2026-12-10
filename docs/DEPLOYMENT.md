@@ -14,6 +14,12 @@ The connected project's API base URL is `https://oolasmtbyljpkcdcmxkh.supabase.c
 
 Store `AI_PROVIDER`, `AI_MODEL`, and `AI_API_KEY` in Supabase Edge Function secrets. If a custom OpenAI-compatible provider requires an API base URL, also set `AI_BASE_URL`. Verify `GET /health`, `GET /ready`, and a real signed-in AI request before distributing a build with AI enabled.
 
+### Gemini Free pilot
+
+The Edge Function defaults to Gemini 3.5 Flash-Lite. Create a key in a Google AI Studio project with Free tier access and billing disabled. In Supabase Edge Function Secrets, set `AI_API_KEY` and set `AI_GEMINI_PILOT_EMAILS` to the comma-separated confirmed student and mentor emails of the adult pilot participants in Pakistan. Keep these server-side. The API accepts only built-in public topics for those accounts when Gemini is active. It sends the topic and published scholarship records to Google. Private profile information, documents and experimental admin queue briefings are excluded. The [Gemini API terms](https://aistudio.google.com/docs/terms) describe free-tier data use and access restrictions.
+
+Test Navigator and Copilot by signing in as a pilot student and a pilot mentor. Check that Navigator returns tasks the student can save, Copilot returns guidance without tasks, and an account outside the pilot cannot call Gemini. Confirm both live routes before publishing the Android update.
+
 ## Free-plan availability checks
 
 The **Check hosted ScholarBridge backend** GitHub workflow verifies PostgreSQL through the Data API, Supabase Auth settings, and Express health three times daily. It uses the same publishable key as the mobile app and reads no member data. Re-run it from GitHub Actions to verify the live environment before a demo.

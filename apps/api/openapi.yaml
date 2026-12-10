@@ -45,6 +45,11 @@ paths:
       responses:
         '200': {description: Draft saved}
         '403': {description: Student access required}
+  /v1/assistant/options:
+    get:
+      responses:
+        '200': {description: Assistant mode and available topics for the signed-in account}
+        '401': {description: Missing or invalid token}
   /v1/assistant:
     post:
       requestBody:
@@ -53,10 +58,18 @@ paths:
           application/json:
             schema:
               type: object
-              required: [question, consent]
+              required: [consent]
+              oneOf:
+                - required: [topic]
+                - required: [question]
               properties:
                 question: {type: string, maxLength: 2000}
+                topic: {type: string, maxLength: 60}
+                useAcademicProfile: {type: boolean}
                 consent: {const: true}
       responses:
         '200': {description: Validated guidance with cited records and proposals}
+        '400': {description: Invalid topic, question, or consent}
+        '403': {description: Access to the assistant is restricted}
+        '429': {description: The provider quota or request rate limit has been reached}
         '503': {description: Provider configuration unavailable}

@@ -16,7 +16,12 @@ const guidance = {
 	tasks: ["Review the requirements"],
 };
 afterEach(() => vi.unstubAllGlobals());
-function setup(role: string, reply = guidance) {
+function setup(
+	role: string,
+	reply = guidance,
+	provider = "openai-compatible",
+	verifiedEmail = "pilot@example.invalid",
+) {
 	const insert = vi.fn(() => ({
 		select: () => ({
 			single: async () => ({ data: { id: "draft" }, error: null }),
@@ -37,9 +42,25 @@ function setup(role: string, reply = guidance) {
 		vi.fn(
 			async () =>
 				new Response(
-					JSON.stringify({
-						choices: [{ message: { content: JSON.stringify(reply) } }],
-					}),
+					JSON.stringify(
+						provider === "gemini"
+							? {
+									candidates: [
+										{
+											content: {
+												parts: [
+													{ thought: true, text: "Internal reasoning" },
+													{ text: JSON.stringify(reply).slice(0, 18) },
+													{ text: JSON.stringify(reply).slice(18) },
+												],
+											},
+										},
+									],
+								}
+							: {
+									choices: [{ message: { content: JSON.stringify(reply) } }],
+								},
+					),
 				),
 		),
 	);
@@ -47,13 +68,14 @@ function setup(role: string, reply = guidance) {
 	app.use(
 		express.json(),
 		(_req, res, next) => {
-			res.locals = { profile: { id: "fixture", role }, db };
+			res.locals = { profile: { id: "fixture", role }, db, verifiedEmail };
 			next();
 		},
 		assistant({
-			AI_PROVIDER: "openai-compatible",
+			AI_PROVIDER: provider,
 			AI_MODEL: "fixture",
 			AI_API_KEY: "test-only",
+			AI_GEMINI_PILOT_EMAILS: "pilot@example.invalid",
 		}),
 	);
 	return { app, insert };
@@ -82,4 +104,66 @@ it("returns a read-only mentor draft", async () => {
 		.expect(200);
 	expect(body.tasks).toEqual([]);
 	expect(body.sources[0].id).toBe(source.id);
+});
+it("rejects non-members of the Gemini pilot and keeps student data out of provider requests", async () => {
+	const denied = setup("student", guidance, "gemini", "other@example.invalid");
+	await request(denied.app)
+		.post("/")
+		.send({ topic: "eligibility", consent: true })
+		.expect(403);
+	const { app, insert } = setup("student", guidance, "gemini");
+	await request(app)
+		.get("/options")
+		.expect(200)
+		.expect(({ body }) => {
+			expect(body.mode).toBe("topics");
+			expect(body.topics.map((topic: { id: string }) => topic.id)).toContain(
+				"eligibility",
+			);
+		});
+	await request(app)
+		.post("/")
+		.send({ topic: "eligibility", question: "Private input", consent: true })
+		.expect(400);
+	await request(app)
+		.post("/")
+		.send({ topic: "eligibility", useAcademicProfile: true, consent: true })
+		.expect(400);
+	await request(app)
+		.post("/")
+		.send({ topic: "letter-review", consent: true })
+		.expect(400);
+	expect(fetch).not.toHaveBeenCalled();
+	const { body } = await request(app)
+		.post("/")
+		.send({ topic: "eligibility", consent: true })
+		.expect(200);
+	expect(body.tasks).toEqual(guidance.tasks);
+	const [url, config] = vi.mocked(fetch).mock.calls[0];
+	expect(url).toBe(
+		"https://generativelanguage.googleapis.com/v1beta/models/fixture:generateContent",
+	);
+	const sent = JSON.parse(String(config?.body));
+	expect(sent.generationConfig.responseJsonSchema.type).toBe("object");
+	expect(JSON.parse(sent.contents[0].parts[0].text)).toEqual({
+		question: expect.stringContaining("comparing"),
+		sources: [source],
+	});
+	expect(insert).toHaveBeenCalledWith(
+		expect.objectContaining({
+			question: "Check scholarship requirements",
+			agent: "Navigator",
+		}),
+	);
+});
+it("keeps Gemini Copilot read-only for the assigned mentor role", async () => {
+	const { app, insert } = setup("mentor", guidance, "gemini");
+	const { body } = await request(app)
+		.post("/")
+		.send({ topic: "letter-review", consent: true })
+		.expect(200);
+	expect(body.tasks).toEqual([]);
+	expect(insert).toHaveBeenCalledWith(
+		expect.objectContaining({ agent: "Copilot" }),
+	);
 });

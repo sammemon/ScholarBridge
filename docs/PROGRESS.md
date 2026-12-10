@@ -113,3 +113,7 @@ The admin dashboard was deployed at [ScholarBridge Administration](https://samme
 ## Semester availability
 
 Enabled a hosted Supabase Cron check for the published scholarship catalogue and added a scheduled GitHub Actions smoke check for the Data API, email Auth settings, and Express. Both schedules run three times daily. The public Data API function uses caller permissions and returns only a boolean. Local database regressions passed and direct live requests confirmed PostgreSQL, Auth and Express respond on the connected Free project.
+
+## Version 0.5.8 Gemini pilot candidate
+
+The hosted Express API and Android app support Gemini topic selection for confirmed, allowlisted student and mentor pilot accounts. Gemini receives built-in questions and published scholarship records. Navigator can save approved task suggestions and Copilot returns guidance without task actions. Provider-contract tests exercised both roles with simulated Gemini responses and checked rejection of arbitrary questions and private profile context. The Edge Function was redeployed and returned 200 from `/health` and 401 for anonymous assistant access. Live Gemini requests require the pilot secrets and verified member sessions.

@@ -24,6 +24,15 @@ it("distinguishes a running API from a configured distribution backend", async (
 		.expect(503, { auth: true, ai: false });
 	await request(createApp({ ...env, AI_PROVIDER: "gemini" }))
 		.get("/ready")
+		.expect(503, { auth: true, ai: false });
+	await request(
+		createApp({
+			...env,
+			AI_PROVIDER: "gemini",
+			AI_GEMINI_PILOT_EMAILS: "pilot@example.invalid",
+		}),
+	)
+		.get("/ready")
 		.expect(200, { auth: true, ai: true });
 });
 it("reports unavailable authentication without credentials", async () => {

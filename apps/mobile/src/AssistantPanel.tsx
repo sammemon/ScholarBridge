@@ -1,5 +1,5 @@
 import { Card, IconTile, t } from "./Shell";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Text, Linking, View, Switch } from "react-native";
 import { apiBaseUrl, db } from "./client";
 import { Action, Field, s } from "./ui";
@@ -11,6 +11,11 @@ type Reply = {
 	tasks: string[];
 	sources: { id: string; title: string; source: string }[];
 };
+type Options =
+	| { mode: "question" }
+	| { mode: "topics"; topics: { id: string; label: string }[] }
+	| { mode: "unavailable"; message: string };
+
 export default function AssistantPanel({
 	token,
 	role,
@@ -23,11 +28,52 @@ export default function AssistantPanel({
 		[message, setMessage] = useState(""),
 		[busy, setBusy] = useState(false);
 	const [useProfile, setUseProfile] = useState(false);
-	async function ask() {
+	const [options, setOptions] = useState<Options>();
+	const [topic, setTopic] = useState("");
+	const [attempt, retry] = useState(0);
+	const topicMode = options?.mode === "topics";
+	useEffect(() => {
 		if (!apiBaseUrl) return;
+		const controller = new AbortController();
+		const timeout = setTimeout(() => controller.abort(), 12000);
+		let active = true;
+		fetch(apiBaseUrl + "/v1/assistant/options", {
+			headers: { Authorization: "Bearer " + token },
+			signal: controller.signal,
+		})
+			.then((response) => {
+				if (!response.ok) throw new Error("AI settings unavailable");
+				return response.json() as Promise<Options>;
+			})
+			.then((data) => {
+				if (active) setOptions(data);
+			})
+			.catch(() => {
+				if (active)
+					setOptions({
+						mode: "unavailable",
+						message: "Could not load AI settings. Try again.",
+					});
+			})
+			.finally(() => clearTimeout(timeout));
+		return () => {
+			active = false;
+			controller.abort();
+			clearTimeout(timeout);
+		};
+	}, [token, attempt]);
+	async function ask() {
+		if (
+			!apiBaseUrl ||
+			busy ||
+			(options?.mode !== "question" && options?.mode !== "topics")
+		)
+			return;
 		setBusy(true);
 		setMessage("");
 		setReply(null);
+		const controller = new AbortController();
+		const timeout = setTimeout(() => controller.abort(), 35000);
 		try {
 			const response = await fetch(apiBaseUrl + "/v1/assistant", {
 				method: "POST",
@@ -35,18 +81,33 @@ export default function AssistantPanel({
 					Authorization: "Bearer " + token,
 					"Content-Type": "application/json",
 				},
-				body: JSON.stringify({
-					question,
-					consent: true,
-					useAcademicProfile: role === "student" && useProfile,
-				}),
+				body: JSON.stringify(
+					topicMode
+						? { topic, consent: true }
+						: {
+								question,
+								consent: true,
+								useAcademicProfile: role === "student" && useProfile,
+							},
+				),
+				signal: controller.signal,
 			});
-			const data = await response.json();
-			if (!response.ok) throw new Error(data.error || "Request failed");
+			const data = await response.json().catch(() => null);
+			if (!response.ok || !data)
+				throw new Error(
+					data?.error || "AI guidance is temporarily unavailable.",
+				);
 			setReply(data);
 		} catch (e) {
-			setMessage(String(e));
+			setMessage(
+				controller.signal.aborted
+					? "AI guidance took too long. Try again."
+					: e instanceof Error
+						? e.message
+						: "Try again.",
+			);
 		} finally {
+			clearTimeout(timeout);
 			setBusy(false);
 		}
 	}
@@ -58,55 +119,108 @@ export default function AssistantPanel({
 					{role === "student" ? "AI Navigator" : "Mentor Copilot"}
 				</Text>
 			</View>
-			<Field
-				label="Scholarship preparation question"
-				value={question}
-				change={setQuestion}
-			/>
-			<Text style={s.body}>
-				Your question and published scholarship records will be sent to the
-				configured AI provider. Keep private documents and personal identifiers
-				out of your question.
-			</Text>
-			{role === "student" && apiBaseUrl && (
-				<View style={{ gap: 4 }}>
-					<View
-						style={{
-							flexDirection: "row",
-							alignItems: "center",
-							justifyContent: "space-between",
-							gap: 8,
-						}}
-					>
-						<Text style={[t.rowTitle, { flex: 1 }]}>
-							Include my scholarship profile
-						</Text>
-						<Switch
-							accessibilityLabel="Include my scholarship profile"
-							value={useProfile}
-							onValueChange={setUseProfile}
-							trackColor={{ false: color.controlLine, true: color.accent }}
-							thumbColor={useProfile ? color.onAccent : color.ink}
-						/>
-					</View>
-					<Text style={t.body}>
-						If enabled, the AI provider receives selected education, grades,
-						target scholarships and application history. Private evidence and
-						your email address stay out of the request.
-					</Text>
-				</View>
+			{!apiBaseUrl && (
+				<Text style={t.body}>
+					AI guidance will be available after the API is connected.
+				</Text>
 			)}
-			<Action
-				label="Send to AI provider"
-				disabled={!apiBaseUrl || busy || !question.trim()}
-				onPress={ask}
-			/>
-			<Text style={t.body}>
-				{message ||
-					(!apiBaseUrl
-						? "AI guidance will be available when the ScholarBridge API is online."
-						: "")}
-			</Text>
+			{apiBaseUrl && !options && (
+				<Text style={t.body}>Checking AI availability…</Text>
+			)}
+			{options?.mode === "unavailable" && (
+				<>
+					<Text style={t.body}>{options.message}</Text>
+					<Action
+						label="Check AI availability"
+						tone="light"
+						onPress={() => {
+							setOptions(undefined);
+							retry((count) => count + 1);
+						}}
+					/>
+				</>
+			)}
+			{options?.mode === "topics" && (
+				<>
+					<Text style={t.body}>
+						Choose a topic to send to Gemini with published scholarship records.
+					</Text>
+					{options.topics.map((choice) => (
+						<Action
+							key={choice.id}
+							label={choice.label}
+							tone={choice.id === topic ? "primary" : "light"}
+							disabled={busy}
+							onPress={() => {
+								setTopic(choice.id);
+								setReply(null);
+								setMessage("");
+							}}
+						/>
+					))}
+				</>
+			)}
+			{options?.mode === "question" && (
+				<>
+					<Field
+						label="Scholarship preparation question"
+						value={question}
+						change={setQuestion}
+						maxLength={2000}
+					/>
+					<Text style={s.body}>
+						Your question and published scholarship records will be sent to the
+						configured AI provider. Keep private documents and personal
+						identifiers out of your question.
+					</Text>
+					{role === "student" && (
+						<View style={{ gap: 4 }}>
+							<View
+								style={{
+									flexDirection: "row",
+									alignItems: "center",
+									justifyContent: "space-between",
+									gap: 8,
+								}}
+							>
+								<Text style={[t.rowTitle, { flex: 1 }]}>
+									Include my scholarship profile
+								</Text>
+								<Switch
+									accessibilityLabel="Include my scholarship profile"
+									value={useProfile}
+									onValueChange={setUseProfile}
+									trackColor={{ false: color.controlLine, true: color.accent }}
+									thumbColor={useProfile ? color.onAccent : color.ink}
+								/>
+							</View>
+							<Text style={t.body}>
+								If enabled, the AI provider receives selected education, grades,
+								target scholarships and application history. Private evidence
+								and your email address stay out of the request.
+							</Text>
+						</View>
+					)}
+				</>
+			)}
+			{(options?.mode === "question" || options?.mode === "topics") && (
+				<Action
+					label={
+						busy
+							? "Generating guidance…"
+							: topicMode
+								? "Ask Gemini"
+								: "Send to AI provider"
+					}
+					disabled={busy || !(topicMode ? topic : question.trim())}
+					onPress={ask}
+				/>
+			)}
+			{!!message && (
+				<Text style={t.body} accessibilityLiveRegion="polite">
+					{message}
+				</Text>
+			)}
 			{reply && (
 				<>
 					<Text style={s.body}>{reply.guidance}</Text>
@@ -122,7 +236,7 @@ export default function AssistantPanel({
 					))}
 					{reply.tasks.map((v, i) => (
 						<Action
-							key={v}
+							key={`${reply.id}:${i}`}
 							label={"Add task · " + v}
 							onPress={async () => {
 								const { error } = await db!.rpc("approve_task", {

@@ -66,7 +66,11 @@ export function createApp(env: NodeJS.ProcessEnv = process.env) {
 			res.status(503).json({ error: "Profile unavailable" });
 			return;
 		}
-		res.locals = { db, profile: profile.data };
+		res.locals = {
+			db,
+			profile: profile.data,
+			verifiedEmail: data.user.email_confirmed_at ? data.user.email : undefined,
+		};
 		next();
 	});
 	app.use("/v1/assistant", assistant(env));
