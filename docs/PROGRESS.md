@@ -128,4 +128,4 @@ The administrator sign-in page now includes email-code activation and password r
 
 The admin portal now opens on sign-in and password recovery. Provisioned reviewers use a separate setup URL to activate their account. The admin workspace build and `node scripts/admin-browser-check.mjs` passed, covering the sign-in page, student access denial, administrator review, activation and recovery.
 
-Android 0.5.10 adds native administrator sign-in, an overview, student and mentor queues, reports, mentor audit history, and catalogue publishing. Mobile typechecking passed. The mobile screens reuse the existing Supabase access policies and do not require a new migration.
+Android 0.5.10 adds native administrator sign-in, an overview, student and mentor queues, reports, mentor audit history, and catalogue publishing. Mobile typechecking, all 24 Vitest tests, and `node scripts/check-mobile-admin.mjs` passed. The mobile screens reuse the existing Supabase access policies. GitHub Actions built and published the signed arm64 preview to the `v0.5.10-preview` release.
