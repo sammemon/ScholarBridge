@@ -17,7 +17,11 @@ export default function AdminAuth({
 	url: string;
 	publicKey: string;
 }) {
-	const [step, setStep] = useState<Step>("sign-in");
+	const [step, setStep] = useState<Step>(() =>
+		new URLSearchParams(window.location.search).get("setup") === "activation"
+			? "activate"
+			: "sign-in",
+	);
 	const [email, setEmail] = useState("");
 	const [message, setMessage] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -81,6 +85,11 @@ export default function AdminAuth({
 		const client = setupClient.current;
 		setupClient.current = null;
 		await client?.auth.signOut({ scope: "local" });
+		const location = new URL(window.location.href);
+		if (location.searchParams.get("setup") === "activation") {
+			location.searchParams.delete("setup");
+			window.history.replaceState(window.history.state, "", location);
+		}
 	}
 
 	function submit(event: FormEvent<HTMLFormElement>) {
@@ -132,9 +141,11 @@ export default function AdminAuth({
 	return (
 		<form key={step} onSubmit={submit}>
 			<h1>{title}</h1>
+			{signingIn && <p>Sign in with your assigned administrator account.</p>}
 			{activating && (
 				<p>
-					Enter the code sent to the email address used to create your account.
+					Enter the code sent to your assigned account. A project owner grants
+					reviewer access separately.
 				</p>
 			)}
 			{!settingPassword && (
@@ -190,13 +201,6 @@ export default function AdminAuth({
 			</button>
 			{signingIn ? (
 				<>
-					<button
-						type="button"
-						disabled={busy}
-						onClick={() => switchTo("activate")}
-					>
-						Activate account
-					</button>
 					<button
 						type="button"
 						disabled={busy}

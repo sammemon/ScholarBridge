@@ -61,7 +61,14 @@ async function checkCredentialSetup(browser, mode) {
       return route.fulfill({ status: 404, json: { message: 'Unexpected fixture request' } });
     });
     await page.goto(server.resolvedUrls.local[0]);
-    await page.getByRole('button', { name: activation ? 'Activate account' : 'Forgot password', exact: true }).click();
+    await page.getByRole('heading', { name: 'Administrator sign in', exact: true }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Activate account', exact: true }).count(), 0);
+    if (activation) {
+      await page.goto(new URL('?setup=activation', server.resolvedUrls.local[0]).href);
+      await page.getByRole('heading', { name: 'Activate account', exact: true }).waitFor();
+    } else {
+      await page.getByRole('button', { name: 'Forgot password', exact: true }).click();
+    }
     await page.getByLabel('Email address').fill(email);
     if (!activation) await page.getByRole('button', { name: 'Send recovery code', exact: true }).click();
 

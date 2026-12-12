@@ -32,7 +32,7 @@ Supabase Free can pause a project after a week of low database activity. These j
 
 The dashboard runs at [ScholarBridge Administration](https://sammemon.github.io/ScholarBridge/). The GitHub Pages workflow uses only published client settings. Supabase Auth and row-level policies restrict the review queues, evidence and moderation actions to accounts with the administrator role. Ask the project owner to designate an existing confirmed ScholarBridge account before provisioning the first administrator. The same checkout can still be built for Vercel using `vercel.json`.
 
-For a newly created reviewer account, open **Activate account**, enter the signup code from the mailbox, and choose a password. The project owner can grant the administrator role after email confirmation. **Forgot password** uses a separate email recovery code. Dashboard access continues to use the database role.
+For a provisioned reviewer account, send the reviewer the dashboard URL with `?setup=activation` appended. They enter the signup code from their mailbox and choose a password. The project owner grants the administrator role after email confirmation. **Forgot password** uses a separate email recovery code. Supabase enforces the database role for reviewer access.
 
 ## Android public build
 
