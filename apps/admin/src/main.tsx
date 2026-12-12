@@ -4,6 +4,7 @@ import { createClient, type Session } from "@supabase/supabase-js";
 import Operations from "./Operations";
 import StudentEvidence from "./StudentEvidence";
 import EvidenceCheck from "./EvidenceCheck";
+import AdminAuth from "./AdminAuth";
 import "./style.css";
 const url = import.meta.env.VITE_SUPABASE_URL,
 	key = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -168,8 +169,7 @@ function Review({ session }: { session: Session }) {
 	);
 }
 function App() {
-	const [session, setSession] = useState<Session | null>(null),
-		[message, setMessage] = useState("");
+	const [session, setSession] = useState<Session | null>(null);
 	useEffect(() => {
 		const sub = db?.auth.onAuthStateChange((_e, s) => setSession(s));
 		return () => sub?.data.subscription.unsubscribe();
@@ -179,7 +179,7 @@ function App() {
 			<div className="brand">
 				ScholarBridge <span>Administration</span>
 			</div>
-			{!db ? (
+			{!db || !url || !key ? (
 				<>
 					<h1>Connect the dashboard</h1>
 					<p>
@@ -189,34 +189,7 @@ function App() {
 			) : session ? (
 				<Review key={session.user.id} session={session} />
 			) : (
-				<form
-					onSubmit={async (e) => {
-						e.preventDefault();
-						const values = new FormData(e.currentTarget);
-						const { error } = await db.auth.signInWithPassword({
-							email: String(values.get("email")),
-							password: String(values.get("password")),
-						});
-						setMessage(error?.message || "");
-					}}
-				>
-					<h1>Administrator sign in</h1>
-					<label>
-						Email address
-						<input type="email" name="email" required autoComplete="username" />
-					</label>
-					<label>
-						Password
-						<input
-							type="password"
-							name="password"
-							required
-							autoComplete="current-password"
-						/>
-					</label>
-					<button type="submit">Sign in</button>
-					<p role="status">{message}</p>
-				</form>
+				<AdminAuth db={db} url={url} publicKey={key} />
 			)}
 		</main>
 	);

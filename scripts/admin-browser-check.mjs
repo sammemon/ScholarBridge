@@ -12,6 +12,96 @@ const server = await createServer({
   },
   server: { host: '127.0.0.1', port: 0 },
 });
+
+async function checkCredentialSetup(browser, mode) {
+  const page = await browser.newPage();
+  const activation = mode === 'activation';
+  const email = 'setup@example.invalid';
+  const password = 'Fixture-only-password-42!';
+  const expires = Math.floor(Date.now() / 1000) + 3600;
+  const user = {
+    id: '00000000-0000-4000-8000-000000000002',
+    aud: 'authenticated',
+    role: 'authenticated',
+    email,
+    app_metadata: {},
+    user_metadata: {},
+    created_at: new Date().toISOString(),
+  };
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const token = [encode({ alg: 'HS256', typ: 'JWT' }), encode({ sub: user.id, role: 'authenticated', exp: expires }), 'fixture'].join('.');
+  const session = { access_token: token, refresh_token: 'setup-fixture', token_type: 'bearer', expires_in: 3600, expires_at: expires, user };
+  const requests = [];
+  try {
+    await page.route('https://fixture.invalid/**', async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const method = request.method();
+      if (method === 'OPTIONS') {
+        return route.fulfill({
+          status: 204,
+          headers: {
+            'access-control-allow-origin': '*',
+            'access-control-allow-methods': 'GET, POST, PUT, OPTIONS',
+            'access-control-allow-headers': '*',
+          },
+        });
+      }
+      const body = request.postData() ? request.postDataJSON() : {};
+      requests.push({ method, path: url.pathname, body, scope: url.searchParams.get('scope'), authorization: request.headers().authorization });
+      if (url.pathname === '/auth/v1/verify' && method === 'POST') {
+        if (body.token === '000000') {
+          return route.fulfill({ status: 403, json: { code: 'otp_expired', msg: 'Invalid or expired code' } });
+        }
+        return route.fulfill({ json: session });
+      }
+      if (url.pathname === '/auth/v1/user' && ['GET', 'PUT'].includes(method)) return route.fulfill({ json: user });
+      if (url.pathname === '/auth/v1/recover' && method === 'POST') return route.fulfill({ json: {} });
+      if (url.pathname === '/auth/v1/logout' && method === 'POST') return route.fulfill({ status: 204 });
+      return route.fulfill({ status: 404, json: { message: 'Unexpected fixture request' } });
+    });
+    await page.goto(server.resolvedUrls.local[0]);
+    await page.getByRole('button', { name: activation ? 'Activate account' : 'Forgot password', exact: true }).click();
+    await page.getByLabel('Email address').fill(email);
+    if (!activation) await page.getByRole('button', { name: 'Send recovery code', exact: true }).click();
+
+    const codeLabel = activation ? 'Confirmation code' : 'Recovery code';
+    const verify = page.getByRole('button', { name: `Verify ${codeLabel.toLowerCase()}`, exact: true });
+    await page.getByLabel(codeLabel, { exact: true }).fill('000000');
+    await verify.click();
+    await page.getByText('Invalid or expired code', { exact: true }).waitFor();
+    assert.equal(await page.getByLabel('New password', { exact: true }).count(), 0);
+    await page.getByLabel(codeLabel, { exact: true }).fill('123456');
+    await verify.click();
+    await page.getByLabel('New password', { exact: true }).fill(password);
+    await page.getByLabel('Confirm new password', { exact: true }).fill(password);
+    assert.equal(requests.some(({ path }) => path.startsWith('/rest/v1/')), false);
+    await page.getByRole('button', { name: 'Set password', exact: true }).click();
+    await page.getByRole('heading', { name: 'Administrator sign in', exact: true }).waitFor();
+    await page.reload();
+    await page.getByRole('heading', { name: 'Administrator sign in', exact: true }).waitFor();
+
+    const written = requests.filter(({ method }) => method === 'POST' || method === 'PUT');
+    const codes = written.filter(({ path }) => path === '/auth/v1/verify');
+    assert.deepEqual(codes.map(({ body }) => ({ email: body.email, type: body.type, token: body.token })), [
+      { email, type: activation ? 'email' : 'recovery', token: '000000' },
+      { email, type: activation ? 'email' : 'recovery', token: '123456' },
+    ]);
+    const recovery = written.filter(({ path }) => path === '/auth/v1/recover');
+    assert.deepEqual(recovery.map(({ body }) => body.email), activation ? [] : [email]);
+    assert.equal(written.some(({ path }) => path === '/auth/v1/resend'), false);
+    const update = written.find(({ method, path }) => method === 'PUT' && path === '/auth/v1/user');
+    assert.equal(update?.body.password, password);
+    assert.equal(update?.authorization, `Bearer ${token}`);
+    const logout = written.find(({ path }) => path === '/auth/v1/logout');
+    assert.equal(logout?.scope, 'local');
+    assert.equal(logout?.authorization, `Bearer ${token}`);
+    assert.equal(requests.some(({ path }) => path.startsWith('/rest/v1/')), false);
+  } finally {
+    await page.close();
+  }
+}
+
 await server.listen();
 let browser;
 try {
@@ -65,5 +155,7 @@ try {
     }
     await page.close();
   }
-  console.log('Browser checks passed: student access denied, review reason required, and administrator decision submitted.');
+  await checkCredentialSetup(browser, 'activation');
+  await checkCredentialSetup(browser, 'recovery');
+  console.log('Browser checks passed: student access denied, administrator review, activation, and password recovery.');
 } finally { await browser?.close(); await server.close(); }

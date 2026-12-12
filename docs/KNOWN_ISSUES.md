@@ -1,6 +1,6 @@
 # ScholarBridge remaining work
 
-The Supabase database, Express API, and admin dashboard are online. Android 0.5.8 is a development-signed preview. The Gemini screens and API contract passed fixture tests. Live replies on verified accounts are still an acceptance item.
+The Supabase database, Express API, and admin dashboard are online. Android 0.5.9 is a development-signed preview. The Gemini screens and API contract passed fixture tests. Live replies on verified accounts are still an acceptance item.
 
 ## 1. Get the FYP pilot working
 
