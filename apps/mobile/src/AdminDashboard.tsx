@@ -164,6 +164,7 @@ export default function AdminDashboard({
 					<Pressable
 						key={label}
 						accessibilityRole="tab"
+						accessibilityLabel={label}
 						accessibilityState={{ selected: tab === label }}
 						onPress={() => setTab(label)}
 						style={({ pressed }) => [admin.tab, pressed && admin.pressed]}

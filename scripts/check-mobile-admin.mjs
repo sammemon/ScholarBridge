@@ -148,6 +148,11 @@ try {
 					() => document.documentElement.scrollWidth <= innerWidth,
 				),
 			);
+			if (process.env.SCHOLARBRIDGE_ADMIN_SCREENSHOT) {
+				await page.screenshot({
+					path: process.env.SCHOLARBRIDGE_ADMIN_SCREENSHOT,
+				});
+			}
 			await page.getByRole("tab", { name: "Students", exact: true }).click();
 			await page
 				.getByRole("button", { name: "View application", exact: true })
