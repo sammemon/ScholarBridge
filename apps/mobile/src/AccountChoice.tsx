@@ -12,16 +12,18 @@ import { useEntrance } from "./EntryDesign";
 import { MenuRow, t } from "./Shell";
 import { color } from "./palette";
 
-export type AccountEntry = "Sign in" | "Register";
+export type AccountEntry = "Sign in" | "Register" | "Administrator";
 
 export default function AccountChoice({
 	open,
 	close,
 	choose,
+	administrator = false,
 }: {
 	open: boolean;
 	close: () => void;
 	choose: (entry: AccountEntry) => void;
+	administrator?: boolean;
 }) {
 	const progress = useEntrance(open);
 	const scale = progress.interpolate({
@@ -105,6 +107,14 @@ export default function AccountChoice({
 								detail="Join as a student or mentor."
 								onPress={() => choose("Register")}
 							/>
+							{administrator && (
+								<MenuRow
+									icon="shield-checkmark-outline"
+									title="Administrator sign in"
+									detail="Open the staff workspace."
+									onPress={() => choose("Administrator")}
+								/>
+							)}
 						</View>
 					</ScrollView>
 				</Animated.View>

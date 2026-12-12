@@ -127,3 +127,5 @@ The admin dashboard can perform a private file check in either verification queu
 The administrator sign-in page now includes email-code activation and password recovery. Both flows keep their temporary Auth session separate from normal dashboard sign-in. The first reviewer account was created and a confirmation code was requested. Administrator access remains pending mailbox confirmation.
 
 The admin portal now opens on sign-in and password recovery. Provisioned reviewers use a separate setup URL to activate their account. The admin workspace build and `node scripts/admin-browser-check.mjs` passed, covering the sign-in page, student access denial, administrator review, activation and recovery.
+
+Android 0.5.10 adds native administrator sign-in, an overview, student and mentor queues, reports, mentor audit history, and catalogue publishing. Mobile typechecking passed. The mobile screens reuse the existing Supabase access policies and do not require a new migration.

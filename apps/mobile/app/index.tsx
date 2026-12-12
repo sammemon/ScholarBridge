@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import type { Session } from "@supabase/supabase-js";
 import Auth from "../src/Auth";
+import AdminDashboard from "../src/AdminDashboard";
 import AccountChoice, { type AccountEntry } from "../src/AccountChoice";
 import Academic from "../src/Academic";
 import AssistantPanel from "../src/AssistantPanel";
@@ -34,7 +35,13 @@ import Mentor from "../src/Mentor";
 import { db } from "../src/client";
 import { getMember } from "../src/memberData";
 import { Action, Field, s } from "../src/ui";
-function Member({ session }: { session: Session }) {
+function Member({
+	session,
+	adminOnly,
+}: {
+	session: Session;
+	adminOnly: boolean;
+}) {
 	const onboardingScroll = useRef<ScrollView>(null);
 	const [tab, setTab] = useState<Tab>("Home");
 	const [onboarding, setOnboarding] = useState(false);
@@ -62,7 +69,8 @@ function Member({ session }: { session: Session }) {
 	const role = profile?.role;
 	const guided = session.user.user_metadata?.guided_onboarding === true;
 	useEffect(() => {
-		if (!guided || (role !== "student" && role !== "mentor")) return;
+		if (adminOnly || !guided || (role !== "student" && role !== "mentor"))
+			return;
 		let active = true;
 		readOnboardingReview(role, session.user.id).then(
 			(review) => {
@@ -78,7 +86,7 @@ function Member({ session }: { session: Session }) {
 		return () => {
 			active = false;
 		};
-	}, [guided, role, session.user.id]);
+	}, [adminOnly, guided, role, session.user.id]);
 	const choices =
 		role === "student"
 			? ["Scholarships", "Resources", "Community"]
@@ -93,6 +101,28 @@ function Member({ session }: { session: Session }) {
 	function openScholarships(query = "") {
 		setCatalogueQuery(query);
 		open("Explore", "Scholarships");
+	}
+	if (profile?.role === "admin" && db) {
+		return <AdminDashboard db={db} name={profile.full_name} />;
+	}
+	if (adminOnly && profile) {
+		return (
+			<Shell tab="Home" change={() => {}} navigation={[]}>
+				<Heading
+					title="Administrator access required"
+					summary="Sign out to return to account options and open your student or mentor workspace."
+				/>
+				<Action
+					label="Sign out"
+					onPress={() =>
+						void db?.auth
+							.signOut()
+							.then(({ error }) => setMessage(error?.message ?? ""))
+					}
+				/>
+				{!!message && <Text style={t.body}>{message}</Text>}
+			</Shell>
+		);
 	}
 	if (onboarding && (role === "student" || role === "mentor")) {
 		return (
@@ -331,7 +361,11 @@ export default function Home() {
 		>
 			<StatusBar style="light" />
 			{session && !recover ? (
-				<Member key={session.user.id} session={session} />
+				<Member
+					key={session.user.id}
+					session={session}
+					adminOnly={entry === "auth" && authEntry === "Administrator"}
+				/>
 			) : entry === "demo" && !db ? (
 				<Demo exit={() => setEntry("welcome")} />
 			) : showWelcome ? (
@@ -341,6 +375,7 @@ export default function Home() {
 						demo={!db ? () => setEntry("demo") : undefined}
 					/>
 					<AccountChoice
+						administrator={!!db}
 						open={choiceOpen}
 						close={() => setChoiceOpen(false)}
 						choose={(mode) => {

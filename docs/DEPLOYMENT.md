@@ -34,6 +34,8 @@ The dashboard runs at [ScholarBridge Administration](https://sammemon.github.io/
 
 For a provisioned reviewer account, send the reviewer the dashboard URL with `?setup=activation` appended. They enter the signup code from their mailbox and choose a password. The project owner grants the administrator role after email confirmation. **Forgot password** uses a separate email recovery code. Supabase enforces the database role for reviewer access.
 
+On Android, assigned reviewers can open **Get started → Administrator sign in** and use the same email and password. The native dashboard includes student and mentor reviews, community reports, the mentor audit trail, and the verified scholarship catalogue. Image evidence opens in the app. Other supported evidence uses the device's link handler with a short-lived signed URL.
+
 ## Android public build
 
 Use the **Android distribution APK** workflow once a dedicated ScholarBridge Supabase project and the live HTTPS API are ready. Set the repository variables `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` (a publishable key also works), and `EXPO_PUBLIC_API_URL`. Store the organization-owned release keystore as `ANDROID_RELEASE_KEYSTORE_BASE64`. Set `ANDROID_RELEASE_KEY_ALIAS`, `ANDROID_RELEASE_KEYSTORE_PASSWORD`, and `ANDROID_RELEASE_KEY_PASSWORD` as Actions secrets.

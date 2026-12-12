@@ -43,7 +43,7 @@ jobs:
           cat > "$out/release-notes.md" <<'EOF'
           Download the APK under **Assets** and open it on an arm64 Android phone.
 
-          Use **Try the student demo** to explore ScholarBridge. Account registration and evidence uploads require a configured backend.
+          Tap **Get started** to sign in or register. Assigned administrators can choose **Administrator sign in** to review student and mentor applications, moderate reports, and publish verified programmes inside the app.
 
           This preview uses a development signing key.
           EOF

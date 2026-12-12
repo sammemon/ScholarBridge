@@ -33,7 +33,10 @@ export default function Auth({
 	initialMode?: AccountEntry;
 	onStepChange?: () => void;
 }) {
-	const [mode, setMode] = useState<Mode>(initialMode),
+	const administrator = initialMode === "Administrator";
+	const [mode, setMode] = useState<Mode>(
+			initialMode === "Register" ? "Register" : "Sign in",
+		),
 		[name, setName] = useState(""),
 		[email, setEmail] = useState(""),
 		[pass, setPass] = useState(""),
@@ -161,13 +164,17 @@ export default function Auth({
 		? "Choose your account type"
 		: register
 			? "Set up your account"
-			: mode;
+			: administrator && mode === "Sign in"
+				? "Administrator sign in"
+				: mode;
 	const summary = choosing
 		? "Choose the workspace that fits what you’re here to do."
 		: register
 			? "Use a university or personal email you can access."
 			: mode === "Sign in"
-				? "Sign in to your ScholarBridge workspace."
+				? administrator
+					? "Use the email and password for your assigned administrator account."
+					: "Sign in to your ScholarBridge workspace."
 				: mode === "Verify email"
 					? "Enter the confirmation code sent to your email."
 					: mode === "Verify recovery code"
@@ -207,7 +214,9 @@ export default function Auth({
 						register
 							? "person-add-outline"
 							: mode === "Sign in"
-								? "log-in-outline"
+								? administrator
+									? "shield-checkmark-outline"
+									: "log-in-outline"
 								: "mail-outline"
 					}
 					title={title}
@@ -306,6 +315,9 @@ export default function Auth({
 							.filter(
 								(option) =>
 									option !== mode &&
+									(!administrator ||
+										option === "Sign in" ||
+										option === "Forgot password") &&
 									(option !== "Verify email" || (db && mode === "Sign in")) &&
 									(option !== "Forgot password" || (db && mode === "Sign in")),
 							)
