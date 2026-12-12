@@ -11,7 +11,12 @@ import type { ControlState } from "./EntryDesign";
 import { Card, IconTile, t } from "./Shell";
 import { db } from "./client";
 import { color } from "./palette";
-import { shortDate, validDate } from "./dateOnly";
+import { deadlineReminderTime, shortDate, validDate } from "./dateOnly";
+import {
+	setDeadlineReminder,
+	supportsDeadlineReminders,
+	synchronizeDeadlineReminders,
+} from "./deadlineReminders";
 import { Action, Field } from "./ui";
 
 const stages = [
@@ -43,9 +48,11 @@ type Scholarship = {
 export default function Scholarships({
 	view = "catalogue",
 	initialQuery = "",
+	userId,
 }: {
 	view?: "catalogue" | "plan";
 	initialQuery?: string;
+	userId?: string;
 }) {
 	const [catalogue, setCatalogue] = useState<Scholarship[]>([]);
 	const [applications, setApplications] = useState<Application[]>([]);
@@ -56,6 +63,8 @@ export default function Scholarships({
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState("");
 	const [editor, setEditor] = useState<{ id: string; date: string }>();
+	const [reminders, setReminders] = useState<Record<string, string>>({});
+	const [checkingReminders, setCheckingReminders] = useState(true);
 	const plan = view === "plan";
 
 	useEffect(() => {
@@ -95,6 +104,60 @@ export default function Scholarships({
 			active = false;
 		};
 	}, [revision]);
+
+	useEffect(() => {
+		if (!plan || !userId || !supportsDeadlineReminders || loading || loadError)
+			return;
+		let active = true;
+		const published = new Map(
+			catalogue.map((item) => [item.id, item.deadline]),
+		);
+		const dates: Record<string, string> = {};
+		for (const item of applications) {
+			const date = trackedDeadline(item, published.get(item.scholarship_id));
+			if (date) dates[item.scholarship_id] = date;
+		}
+		setCheckingReminders(true);
+		void synchronizeDeadlineReminders(userId, dates)
+			.then(
+				(result) => {
+					if (active) setReminders(result);
+				},
+				() => {
+					if (active) setMessage("Couldn’t check reminders on this device.");
+				},
+			)
+			.finally(() => {
+				if (active) setCheckingReminders(false);
+			});
+		return () => {
+			active = false;
+		};
+	}, [applications, catalogue, loadError, loading, plan, userId]);
+
+	async function toggleReminder(id: string, date: string) {
+		if (!userId || busy || checkingReminders) return;
+		const target = reminders[id] ? null : date;
+		setBusy(true);
+		setMessage("");
+		try {
+			await setDeadlineReminder(userId, id, target);
+			setReminders((current) => {
+				const next = { ...current };
+				if (target) next[id] = target;
+				else delete next[id];
+				return next;
+			});
+		} catch (error) {
+			setMessage(
+				error instanceof Error
+					? error.message
+					: "Couldn’t update this reminder on your device.",
+			);
+		} finally {
+			setBusy(false);
+		}
+	}
 
 	async function change(
 		id: string,
@@ -332,6 +395,15 @@ export default function Scholarships({
 									}
 								/>
 							)}
+							{supportsDeadlineReminders && userId && editor?.id !== id && (
+								<DeadlineReminder
+									application={application}
+									publishedDate={scholarship?.deadline}
+									scheduled={!!reminders[id]}
+									disabled={busy || checkingReminders}
+									toggle={(date) => void toggleReminder(id, date)}
+								/>
+							)}
 						</>
 					)}
 					{scholarship && (
@@ -357,6 +429,48 @@ export default function Scholarships({
 					)}
 				</Card>
 			))}
+		</>
+	);
+}
+
+function trackedDeadline(
+	application: Application,
+	publishedDate?: string | null,
+) {
+	return application.status === "saved" || application.status === "preparing"
+		? (application.target_date ?? publishedDate ?? null)
+		: null;
+}
+
+function DeadlineReminder({
+	application,
+	publishedDate,
+	scheduled,
+	disabled,
+	toggle,
+}: {
+	application: Application;
+	publishedDate?: string | null;
+	scheduled: boolean;
+	disabled: boolean;
+	toggle: (date: string) => void;
+}) {
+	const date = trackedDeadline(application, publishedDate);
+	const when = deadlineReminderTime(date);
+	if (!date || !when) return null;
+	const time = new Intl.DateTimeFormat(undefined, {
+		dateStyle: "medium",
+		timeStyle: "short",
+	}).format(when);
+	return (
+		<>
+			{scheduled && <Text style={t.body}>Reminder on this phone · {time}</Text>}
+			<Action
+				label={scheduled ? "Turn off reminder" : "Remind me"}
+				tone="light"
+				disabled={disabled}
+				onPress={() => toggle(date)}
+			/>
 		</>
 	);
 }

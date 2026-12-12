@@ -3,7 +3,7 @@
 		"name": "ScholarBridge",
 		"slug": "scholarbridge",
 		"scheme": "scholarbridge",
-		"version": "0.5.10",
+		"version": "0.5.11",
 		"backgroundColor": "#0C1216",
 		"splash": {
 			"image": "./assets/brand-mark.png",
@@ -12,7 +12,7 @@
 		},
 		"android": {
 			"package": "pk.edu.muet.scholarbridge",
-			"versionCode": 17,
+			"versionCode": 18,
 			"adaptiveIcon": {
 				"backgroundColor": "#172126",
 				"foregroundImage": "./assets/adaptive-icon.png"
@@ -21,7 +21,7 @@
 		"ios": {
 			"bundleIdentifier": "pk.edu.muet.scholarbridge"
 		},
-		"plugins": ["expo-router", "expo-secure-store"],
+		"plugins": ["expo-router", "expo-secure-store", "expo-notifications"],
 		"icon": "./assets/icon.png"
 	}
 }

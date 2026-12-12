@@ -33,6 +33,10 @@ import StudentHome from "../src/StudentHome";
 import Resources from "../src/Resources";
 import Mentor from "../src/Mentor";
 import { db } from "../src/client";
+import {
+	clearDeadlineReminders,
+	initializeDeadlineReminders,
+} from "../src/deadlineReminders";
 import { getMember } from "../src/memberData";
 import { Action, Field, s } from "../src/ui";
 function Member({
@@ -274,7 +278,7 @@ function Member({
 								title="Application tracker"
 								summary="Track saved programmes, next deadlines and the tasks you need to finish."
 							/>
-							<Scholarships view="plan" />
+							<Scholarships view="plan" userId={session.user.id} />
 							<AssignedTasks memberRole="student" />
 							<Workspace
 								role={profile.role}
@@ -333,7 +337,14 @@ export default function Home() {
 		[message, setMessage] = useState("");
 	useEffect(() => {
 		if (!db) return;
+		void initializeDeadlineReminders()?.catch(() => {});
+		let previousUserId: string | undefined;
 		const subscription = db.auth.onAuthStateChange((event, value) => {
+			const currentUserId = value?.user.id;
+			if (previousUserId && previousUserId !== currentUserId) {
+				void clearDeadlineReminders(previousUserId)?.catch(() => {});
+			}
+			previousUserId = currentUserId;
 			setSession(value);
 			if (event === "PASSWORD_RECOVERY") setRecover(true);
 			if (event === "SIGNED_OUT") {

@@ -15,3 +15,15 @@ export function shortDate(value: string) {
 		timeZone: "UTC",
 	}).format(new Date(`${value}T00:00:00Z`));
 }
+
+export function deadlineReminderTime(value: string | null, now = new Date()) {
+	if (!value || !validDate(value)) return null;
+	const [year, month, day] = value.split("-").map(Number);
+	const morning = new Date(0);
+	morning.setFullYear(year, month - 1, day);
+	morning.setHours(9, 0, 0, 0);
+	const previousMorning = new Date(morning);
+	previousMorning.setDate(previousMorning.getDate() - 1);
+	if (previousMorning > now) return previousMorning;
+	return morning > now ? morning : null;
+}

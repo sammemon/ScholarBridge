@@ -1,18 +1,20 @@
 # ScholarBridge remaining work
 
-The Supabase database, Express API, and admin dashboard are online. Android 0.5.9 is a development-signed preview. The Gemini screens and API contract passed fixture tests. Live replies on verified accounts are still an acceptance item.
+The Supabase database, Express API, and admin dashboard are online. Android builds are development-signed previews. The Gemini screens and API contract passed fixture tests. Live replies on verified accounts are still an acceptance item.
 
 ## 1. Get the FYP pilot working
 
 - [ ] Rotate the Google AI Studio key in Supabase Edge Function Secrets before the pilot.
 - [ ] Test live Navigator and Copilot with administrator-approved adult students and mentors in Pakistan. Verify sources, student task saving, and denial for an account awaiting approval.
-- [ ] Designate the first administrator and verify mentor evidence review and approval in the hosted dashboard.
+- [x] Designate and confirm the first administrator.
+- [ ] Verify mentor evidence review and approval with a pilot applicant on the hosted backend.
 - [ ] Run the end-to-end flow on an Android phone. Cover sign-up and email confirmation, password recovery, restart and account switching, private evidence upload, mentor approval, messaging, assigned tasks, and PDF feedback.
 - [ ] Run the FYP pilot and capture results for usability, match relevance, AI usefulness, and failure cases. Update the demo instructions and acceptance record.
 
 ## 2. Finish the product workflows
 
-- [ ] Add deadline reminders and notifications. Expand eligibility checks and the catalogue with verified official sources.
+- [x] Add opt-in Android application deadline reminders to the student plan.
+- [ ] Verify receipt of deadline reminders on a physical Android phone. Expand eligibility checks and the catalogue with verified official sources.
 - [ ] Add mentorship milestones and participant feedback, message pagination and read receipts, blocking, and account deletion requests.
 - [ ] Add shared PDF withdrawal and retention controls, clean up incomplete evidence submissions, and verify file contents server-side.
 - [ ] Add community reactions, resource search, and administrative account management. Review accessibility and role-specific dashboard navigation on physical devices.
