@@ -14,7 +14,8 @@ The Supabase database, Express API, and admin dashboard are online. Android buil
 ## 2. Finish the product workflows
 
 - [x] Add opt-in Android application deadline reminders to the student plan.
-- [ ] Verify receipt of deadline reminders on a physical Android phone. Expand eligibility checks and the catalogue with verified official sources.
+- [x] Add source-linked eligibility self-checks for the current HEC Type A and Knowledge Corridor calls.
+- [ ] Verify receipt of deadline reminders on a physical Android phone. Continue expanding the catalogue and eligibility checks as new calls are verified.
 - [ ] Add mentorship milestones and participant feedback, message pagination and read receipts, blocking, and account deletion requests.
 - [ ] Add shared PDF withdrawal and retention controls, clean up incomplete evidence submissions, and verify file contents server-side.
 - [ ] Add community reactions, resource search, and administrative account management. Review accessibility and role-specific dashboard navigation on physical devices.

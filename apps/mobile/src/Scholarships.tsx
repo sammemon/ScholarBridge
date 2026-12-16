@@ -7,6 +7,7 @@ import {
 	View,
 } from "react-native";
 import Eligibility from "./Eligibility";
+import { eligibilityFor } from "../../../packages/matching-engine/eligibility";
 import type { ControlState } from "./EntryDesign";
 import { Card, IconTile, t } from "./Shell";
 import { db } from "./client";
@@ -291,144 +292,152 @@ export default function Scholarships({
 					</Text>
 				</Card>
 			)}
-			{rows.map(({ id, scholarship, application }) => (
-				<Card key={id}>
-					<View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-						<IconTile icon={plan ? "bookmark-outline" : "school-outline"} />
-						<Text style={[t.cardTitle, { flex: 1 }]}>
-							{scholarship?.title ?? "Unlisted scholarship"}
-						</Text>
-					</View>
-					{scholarship && (
-						<Text style={t.eyebrow}>
-							{[scholarship.degree, scholarship.country]
-								.filter(Boolean)
-								.join(" · ")}
-						</Text>
-					)}
-					{!plan && scholarship && (
-						<>
-							{!!scholarship.funding && (
-								<Text style={t.body}>{scholarship.funding}</Text>
-							)}
-							<Text style={t.body}>{scholarship.requirements}</Text>
-							<Text style={t.body}>
-								{scholarship.deadline
-									? `Published deadline ${shortDate(scholarship.deadline)}`
-									: "Check the official source for deadlines."}
+			{rows.map(({ id, scholarship, application }) => {
+				const rule =
+					!plan && scholarship
+						? eligibilityFor(scholarship.source, scholarship.deadline)
+						: null;
+				return (
+					<Card key={id}>
+						<View
+							style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+						>
+							<IconTile icon={plan ? "bookmark-outline" : "school-outline"} />
+							<Text style={[t.cardTitle, { flex: 1 }]}>
+								{scholarship?.title ?? "Unlisted scholarship"}
 							</Text>
+						</View>
+						{scholarship && (
 							<Text style={t.eyebrow}>
-								Source checked {shortDate(scholarship.checked_on)}
+								{[scholarship.degree, scholarship.country]
+									.filter(Boolean)
+									.join(" · ")}
 							</Text>
-							{scholarship.source.endsWith("/erasmus-mundus-joint-masters") && (
-								<Eligibility />
-							)}
-						</>
-					)}
-					{plan && application && (
-						<>
-							<View style={t.row}>
-								{stages.map(([value, label]) => (
-									<Pressable
-										key={value}
-										accessibilityRole="button"
-										accessibilityState={{
-											selected: application.status === value,
-											disabled: busy,
-										}}
-										disabled={busy}
-										onPress={() => {
-											if (application.status !== value)
-												void change(id, { status: value });
-										}}
-										style={({ hovered, pressed }: ControlState) => [
-											t.chip,
-											(hovered || pressed || application.status === value) &&
-												t.selected,
-										]}
-									>
-										<Text style={t.body}>{label}</Text>
-									</Pressable>
-								))}
-							</View>
-							{editor?.id === id ? (
-								<>
-									<Field
-										label="Target date (YYYY-MM-DD)"
-										value={editor.date}
-										change={(date) => setEditor({ id, date })}
-										maxLength={10}
-									/>
+						)}
+						{!plan && scholarship && (
+							<>
+								{!!scholarship.funding && (
+									<Text style={t.body}>{scholarship.funding}</Text>
+								)}
+								<Text style={t.body}>{scholarship.requirements}</Text>
+								<Text style={t.body}>
+									{scholarship.deadline
+										? `Published deadline ${shortDate(scholarship.deadline)}`
+										: "Check the official source for deadlines."}
+								</Text>
+								<Text style={t.eyebrow}>
+									Source checked {shortDate(scholarship.checked_on)}
+								</Text>
+								{rule && <Eligibility rule={rule} />}
+							</>
+						)}
+						{plan && application && (
+							<>
+								<View style={t.row}>
+									{stages.map(([value, label]) => (
+										<Pressable
+											key={value}
+											accessibilityRole="button"
+											accessibilityState={{
+												selected: application.status === value,
+												disabled: busy,
+											}}
+											disabled={busy}
+											onPress={() => {
+												if (application.status !== value)
+													void change(id, { status: value });
+											}}
+											style={({ hovered, pressed }: ControlState) => [
+												t.chip,
+												(hovered || pressed || application.status === value) &&
+													t.selected,
+											]}
+										>
+											<Text style={t.body}>{label}</Text>
+										</Pressable>
+									))}
+								</View>
+								{editor?.id === id ? (
+									<>
+										<Field
+											label="Target date (YYYY-MM-DD)"
+											value={editor.date}
+											change={(date) => setEditor({ id, date })}
+											maxLength={10}
+										/>
+										<Action
+											label="Save target date"
+											disabled={busy}
+											onPress={() => {
+												const value = editor.date.trim();
+												if (value && !validDate(value)) {
+													setMessage(
+														"Enter a valid date in YYYY-MM-DD format.",
+													);
+													return;
+												}
+												void change(id, { target_date: value || null });
+											}}
+										/>
+										<Action
+											label="Cancel"
+											tone="light"
+											disabled={busy}
+											onPress={() => {
+												setEditor(undefined);
+												setMessage("");
+											}}
+										/>
+									</>
+								) : (
 									<Action
-										label="Save target date"
-										disabled={busy}
-										onPress={() => {
-											const value = editor.date.trim();
-											if (value && !validDate(value)) {
-												setMessage("Enter a valid date in YYYY-MM-DD format.");
-												return;
-											}
-											void change(id, { target_date: value || null });
-										}}
-									/>
-									<Action
-										label="Cancel"
+										label={
+											application.target_date
+												? `Target date · ${shortDate(application.target_date)}`
+												: "Set a target date"
+										}
 										tone="light"
 										disabled={busy}
-										onPress={() => {
-											setEditor(undefined);
-											setMessage("");
-										}}
+										onPress={() =>
+											setEditor({ id, date: application.target_date ?? "" })
+										}
 									/>
-								</>
-							) : (
-								<Action
-									label={
-										application.target_date
-											? `Target date · ${shortDate(application.target_date)}`
-											: "Set a target date"
-									}
-									tone="light"
-									disabled={busy}
-									onPress={() =>
-										setEditor({ id, date: application.target_date ?? "" })
-									}
-								/>
-							)}
-							{supportsDeadlineReminders && userId && editor?.id !== id && (
-								<DeadlineReminder
-									application={application}
-									publishedDate={scholarship?.deadline}
-									scheduled={!!reminders[id]}
-									disabled={busy || checkingReminders}
-									toggle={(date) => void toggleReminder(id, date)}
-								/>
-							)}
-						</>
-					)}
-					{scholarship && (
-						<Action
-							label="Open official source"
-							tone="light"
-							onPress={() => {
-								Linking.openURL(scholarship.source).catch(() =>
-									setMessage("Couldn’t open the official source."),
-								);
-							}}
-						/>
-					)}
-					{!application || plan ? (
-						<Action
-							label={plan ? "Remove from plan" : "Add to my plan"}
-							tone={plan ? "light" : "primary"}
-							disabled={busy}
-							onPress={() => change(id, plan ? null : {})}
-						/>
-					) : (
-						<Text style={t.eyebrow}>In your plan</Text>
-					)}
-				</Card>
-			))}
+								)}
+								{supportsDeadlineReminders && userId && editor?.id !== id && (
+									<DeadlineReminder
+										application={application}
+										publishedDate={scholarship?.deadline}
+										scheduled={!!reminders[id]}
+										disabled={busy || checkingReminders}
+										toggle={(date) => void toggleReminder(id, date)}
+									/>
+								)}
+							</>
+						)}
+						{scholarship && (
+							<Action
+								label="Open official source"
+								tone="light"
+								onPress={() => {
+									Linking.openURL(scholarship.source).catch(() =>
+										setMessage("Couldn’t open the official source."),
+									);
+								}}
+							/>
+						)}
+						{!application || plan ? (
+							<Action
+								label={plan ? "Remove from plan" : "Add to my plan"}
+								tone={plan ? "light" : "primary"}
+								disabled={busy}
+								onPress={() => change(id, plan ? null : {})}
+							/>
+						) : (
+							<Text style={t.eyebrow}>In your plan</Text>
+						)}
+					</Card>
+				);
+			})}
 		</>
 	);
 }
