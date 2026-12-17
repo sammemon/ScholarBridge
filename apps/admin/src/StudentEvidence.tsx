@@ -94,7 +94,7 @@ export default function StudentEvidence({ db }: { db: SupabaseClient }) {
 					<EvidencePacketReview
 						key={row.evidence_path}
 						db={db}
-						role="student"
+						applicantRole="student"
 						path={row.evidence_path}
 						packet={row.verification_packet}
 						name={row.profiles?.full_name}

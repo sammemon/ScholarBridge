@@ -122,7 +122,7 @@ function Review({ session }: { session: Session }) {
 						<EvidencePacketReview
 							key={r.evidence_path}
 							db={db}
-							role="mentor"
+							applicantRole="mentor"
 							path={r.evidence_path}
 							packet={r.verification_packet}
 							name={r.profiles?.full_name}

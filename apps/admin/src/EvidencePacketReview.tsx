@@ -16,7 +16,7 @@ import EvidenceCheck from "./EvidenceCheck";
 
 export default function EvidencePacketReview({
 	db,
-	role,
+	applicantRole,
 	path,
 	packet,
 	name,
@@ -24,15 +24,16 @@ export default function EvidencePacketReview({
 	award,
 }: {
 	db: SupabaseClient;
-	role: EvidenceRole;
+	applicantRole: EvidenceRole;
 	path: string;
 	packet?: EvidencePacket | null;
 	name?: string;
 	academicStatus?: string;
 	award?: { scholarship: string; year?: string };
 }) {
-	const bucket = role === "student" ? "student-evidence" : "mentor-evidence";
-	const files = packetFiles(role, path, packet);
+	const bucket =
+		applicantRole === "student" ? "student-evidence" : "mentor-evidence";
+	const files = packetFiles(applicantRole, path, packet);
 	const [busy, setBusy] = useState(false);
 	const [findings, setFindings] = useState<
 		{ label: string; notes: string[] }[]
@@ -151,7 +152,7 @@ export default function EvidencePacketReview({
 						{" "}
 						{packet
 							? `Open ${file.label.toLowerCase()}`
-							: role === "student"
+							: applicantRole === "student"
 								? "Open private student evidence"
 								: "Open private evidence"}
 					</button>
@@ -204,7 +205,7 @@ export default function EvidencePacketReview({
 											readUniversityExport(await file.text()),
 											packet,
 											name,
-											role,
+											applicantRole,
 											award,
 											academicStatus,
 										),
