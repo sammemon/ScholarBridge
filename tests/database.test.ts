@@ -105,6 +105,35 @@ it("requires human approval, limits capacity and isolates conversations", async 
 	expect((await db.query("select * from messages")).rows).toHaveLength(0);
 	await expect(req()).rejects.toThrow();
 });
+it("requires the complete student packet and exposes the approval to its owner", async () => {
+	await login(student);
+	const identity = student + "/verification-id.jpg";
+	const record = student + "/verification-transcript.pdf";
+	for (const path of [identity, record]) {
+		await db.query("insert into storage.objects values ('student-evidence',$1)", [path]);
+	}
+	const submit = (packet?: object) =>
+		db.query<{ id: string }>(
+			"insert into student_verifications(user_id,institution,academic_status,evidence_path,verification_packet) values($1,'Fixture University','Currently enrolled',$2,$3) returning id",
+			[student, packet ? record : identity, packet ?? null],
+		);
+	const legacy = (await submit()).rows[0].id;
+	await login(admin);
+	const decide = (id: string, status: string, reason: string) =>
+		db.query("update student_verifications set status=$2,reason=$3 where id=$1 and status='submitted' returning id", [id, status, reason]);
+	await expect(decide(legacy, "approved", "Valid ID")).rejects.toThrow(/complete evidence packet/);
+	await decide(legacy, "changes_requested", "Upload your ID and transcript separately.");
+	await login(student);
+	const packet = { institution: "Fixture University", student_number: "SB-101", term: "Fall 2026", grade_status: "reported", scale: 4, sgpa: 3.5, cgpa: 3.4, identity_path: identity, record_path: record };
+	const submitted = (await submit(packet)).rows[0].id;
+	await login(other);
+	expect((await decide(submitted, "approved", "Reviewed")).rows).toEqual([]);
+	await login(admin);
+	expect((await decide(submitted, "approved", "Reviewed the identity and transcript")).rows).toEqual([{ id: submitted }]);
+	await login(student);
+	expect((await db.query("select status,reason from student_verifications where id=$1", [submitted])).rows)
+		.toEqual([{ status: "approved", reason: "Reviewed the identity and transcript" }]);
+});
 it("keeps publications restricted and moderation private", async () => {
 	await login(student);
 	const publish = () =>

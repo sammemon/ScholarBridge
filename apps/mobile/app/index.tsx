@@ -6,8 +6,9 @@ import type { Session } from "@supabase/supabase-js";
 import Auth from "../src/Auth";
 import AdminDashboard from "../src/AdminDashboard";
 import AccountChoice, { type AccountEntry } from "../src/AccountChoice";
-import Academic from "../src/Academic";
+import ProfileScreen from "../src/ProfileScreen";
 import AssistantPanel from "../src/AssistantPanel";
+import GuidancePlaybooks from "../src/GuidancePlaybooks";
 import Explore from "../src/Explore";
 import Scholarships from "../src/Scholarships";
 import AssignedTasks from "../src/AssignedTasks";
@@ -132,7 +133,10 @@ function Member({
 		return (
 			<ScrollView
 				ref={onboardingScroll}
-				contentContainerStyle={s.page}
+				contentContainerStyle={[
+					s.page,
+					{ width: "100%", maxWidth: 680, alignSelf: "center" },
+				]}
 				keyboardShouldPersistTaps="handled"
 			>
 				<GuidedRegistration
@@ -220,6 +224,19 @@ function Member({
 							</View>
 							{role === "student" && selected === "Scholarships" && (
 								<>
+									<Card dark>
+										<Text style={t.cardTitle}>Find your next programme</Text>
+										<Text style={t.body}>
+											Search the published catalogue, save suitable
+											opportunities, and turn your shortlist into an application
+											plan.
+										</Text>
+										<Action
+											label="Browse application resources"
+											tone="light"
+											onPress={() => setSection("Resources")}
+										/>
+									</Card>
 									<MenuRow
 										icon="list-outline"
 										title="Application tracker"
@@ -256,6 +273,8 @@ function Member({
 								role={profile.role}
 								id={session.user.id}
 								section="Mentorship"
+								openResources={() => open("Explore", "Resources")}
+								openVerification={() => setOnboarding(true)}
 							/>
 						</>
 					)}
@@ -273,6 +292,10 @@ function Member({
 								token={session.access_token}
 								role={profile.role}
 								openVerification={() => setOnboarding(true)}
+							/>
+							<GuidancePlaybooks
+								student={role === "student"}
+								openNext={() => open(role === "student" ? "Plan" : "Mentors")}
 							/>
 						</>
 					)}
@@ -296,22 +319,26 @@ function Member({
 							/>
 						</>
 					)}
-					{tab === "Profile" && (
-						<>
-							<Heading title={profile.full_name} />
-							{(role === "student" || role === "mentor") && (
-								<Action
-									label="Profile and verification"
-									tone="light"
-									onPress={() => setOnboarding(true)}
-								/>
-							)}
-							{role === "student" && <Academic userId={session.user.id} />}
-						</>
+					{tab === "Profile" && (role === "student" || role === "mentor") && (
+						<ProfileScreen
+							userId={session.user.id}
+							name={profile.full_name}
+							email={session.user.email}
+							role={role}
+							openVerification={() => setOnboarding(true)}
+							openPlan={() => open("Plan")}
+							openMentors={() => open("Mentors")}
+							signOut={() =>
+								void db?.auth
+									.signOut()
+									.then(({ error }) => setMessage(error?.message ?? ""))
+							}
+						/>
 					)}
 				</>
 			)}
-			{(tab === "Profile" || !profile) && (
+			{(!profile ||
+				(tab === "Profile" && role !== "student" && role !== "mentor")) && (
 				<>
 					<SupportContact />
 					<Action
@@ -323,6 +350,11 @@ function Member({
 					/>
 					{!!profile && !!message && <Text style={t.body}>{message}</Text>}
 				</>
+			)}
+			{tab === "Profile" && !!profile && !!message && (
+				<Text style={t.body} accessibilityLiveRegion="polite">
+					{message}
+				</Text>
 			)}
 		</Shell>
 	);

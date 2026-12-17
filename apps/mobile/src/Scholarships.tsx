@@ -66,6 +66,7 @@ export default function Scholarships({
 	const [catalogue, setCatalogue] = useState<Scholarship[]>([]);
 	const [applications, setApplications] = useState<Application[]>([]);
 	const [query, setQuery] = useState(initialQuery);
+	const [filter, setFilter] = useState<"all" | "saved" | "deadline">("all");
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState(false);
 	const [revision, setRevision] = useState(0);
@@ -256,6 +257,12 @@ export default function Scholarships({
 		applications.map((item) => [item.scholarship_id, item]),
 	);
 	const search = query.trim().toLowerCase();
+	const today = new Date();
+	const dateKey = [
+		today.getFullYear(),
+		String(today.getMonth() + 1).padStart(2, "0"),
+		String(today.getDate()).padStart(2, "0"),
+	].join("-");
 	const rows = plan
 		? applications
 				.map((application) => ({
@@ -275,10 +282,22 @@ export default function Scholarships({
 						),
 				)
 		: catalogue
+				.filter((item) => {
+					if (filter === "saved") return savedById.has(item.id);
+					if (filter === "deadline")
+						return !!item.deadline && item.deadline >= dateKey;
+					return true;
+				})
 				.filter((item) =>
 					[item.title, item.degree, item.country, item.field].some((value) =>
 						value?.toLowerCase().includes(search),
 					),
+				)
+				.sort((first, second) =>
+					filter === "deadline"
+						? (first.deadline ?? "").localeCompare(second.deadline ?? "") ||
+							first.title.localeCompare(second.title)
+						: first.title.localeCompare(second.title),
 				)
 				.map((scholarship) => ({
 					id: scholarship.id,
@@ -311,11 +330,32 @@ export default function Scholarships({
 					Tracked applications
 				</Text>
 			) : (
-				<Field
-					label="Search by scholarship, country or degree"
-					value={query}
-					change={setQuery}
-				/>
+				<>
+					<Field
+						label="Search by scholarship, country or degree"
+						value={query}
+						change={setQuery}
+					/>
+					<View style={t.row}>
+						{(
+							[
+								["all", "All programmes"],
+								["deadline", "Upcoming deadlines"],
+								["saved", "Saved"],
+							] as const
+						).map(([key, label]) => (
+							<Action
+								key={key}
+								label={label}
+								tone={filter === key ? "primary" : "light"}
+								onPress={() => setFilter(key)}
+							/>
+						))}
+					</View>
+					<Text accessibilityLiveRegion="polite" style={t.body}>
+						{rows.length} {rows.length === 1 ? "programme" : "programmes"}
+					</Text>
+				</>
 			)}
 			{!!message && (
 				<Text style={t.body} accessibilityLiveRegion="polite">
@@ -327,14 +367,16 @@ export default function Scholarships({
 					<Text style={t.body}>
 						{plan
 							? "Add a scholarship from Explore to start tracking an application."
-							: search
+							: search || filter !== "all"
 								? "No scholarships match your search."
 								: "No scholarships are published yet."}
 					</Text>
 				</Card>
 			)}
 			{rows.map(({ id, scholarship, application }) => {
-				const rule = scholarship ? eligibilityFor(scholarship.source, scholarship.deadline) : null;
+				const rule = scholarship
+					? eligibilityFor(scholarship.source, scholarship.deadline)
+					: null;
 				return (
 					<Card key={id}>
 						<View
@@ -390,7 +432,7 @@ export default function Scholarships({
 											void updateChecklist(id, step, done)
 										}
 										openMentors={openMentors}
-												rule={rule}
+										rule={rule}
 									/>
 								)}
 								<View style={t.row}>

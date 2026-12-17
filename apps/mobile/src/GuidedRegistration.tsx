@@ -9,6 +9,7 @@ import OnboardingForm, {
 } from "./OnboardingForm";
 import { Card, Heading, IconTile, t } from "./Shell";
 import { Action } from "./ui";
+import { verificationCopy } from "./verificationStatus";
 import VerificationPacketFields, {
 	type PacketFiles,
 } from "./VerificationPacketFields";
@@ -21,19 +22,10 @@ import {
 	type EvidenceKind,
 } from "../../../packages/verification/evidence";
 
-type Review = {
+export type Review = {
 	status: string;
 	reason?: string | null;
 	onboarding_details?: Answers;
-};
-const reviewLabels: Record<string, string> = {
-	submitted: "Awaiting review",
-	under_review: "Under review",
-	approved: "Verified",
-	additional_information: "More information needed",
-	changes_requested: "More information needed",
-	rejected: "Not verified",
-	suspended: "Suspended",
 };
 
 export async function readOnboardingReview(
@@ -241,6 +233,7 @@ export default function GuidedRegistration({
 		review &&
 		!["additional_information", "changes_requested"].includes(review.status) &&
 		!(role === "student" && review.status === "rejected");
+	const status = verificationCopy(review?.status);
 	return (
 		<>
 			<Action label="Back" tone="light" onPress={back} disabled={busy} />
@@ -263,13 +256,18 @@ export default function GuidedRegistration({
 					<Heading title="Verification status" />
 					<Card>
 						<IconTile icon="shield-checkmark-outline" />
-						<Text style={t.cardTitle}>
-							{reviewLabels[review.status] ?? review.status}
-						</Text>
-						<Text style={t.body}>
-							{review.reason ||
-								"Your profile and evidence were received. Only authorized reviewers can access the document."}
-						</Text>
+						<Text style={t.cardTitle}>{status.title}</Text>
+						<Text style={t.body}>{status.detail}</Text>
+						{!!review.reason && <Text style={t.body}>{review.reason}</Text>}
+						<Action
+							label="Refresh verification status"
+							tone="light"
+							onPress={() => {
+								setLoading(true);
+								setError("");
+								reload((value) => value + 1);
+							}}
+						/>
 						<Action label="Continue to dashboard" onPress={done} />
 					</Card>
 				</>

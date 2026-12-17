@@ -49,10 +49,14 @@ export default function Workspace({
 	role,
 	id,
 	section,
+	openResources,
+	openVerification,
 }: {
 	role: string;
 	id: string;
 	section: string;
+	openResources?: () => void;
+	openVerification?: () => void;
 }) {
 	const [revision, refresh] = useState(0),
 		[error, setError] = useState(""),
@@ -74,6 +78,12 @@ export default function Workspace({
 	const [tasks, setTasks] = useState<Task[]>([]);
 	const [assignmentCase, setAssignmentCase] = useState("");
 	const [reviewCase, setReviewCase] = useState("");
+	const [view, setView] = useState<"directory" | "cases">(
+		role === "student" ? "directory" : "cases",
+	);
+	const [search, setSearch] = useState("");
+	const [requestFor, setRequestFor] = useState("");
+	const [notice, setNotice] = useState("");
 	useEffect(() => {
 		let live = true;
 		setReady(false);
@@ -211,6 +221,25 @@ export default function Workspace({
 		prefs,
 		offers.map((o) => ({ ...o, accepting: true, status: "approved" })),
 	);
+	const query = search.trim().toLowerCase();
+	const visibleMentors = scores.filter((score) => {
+		const offer = offers.find(({ id }) => id === score.id);
+		return (
+			offer &&
+			(!query ||
+				[
+					offer.full_name,
+					offer.scholarship,
+					offer.biography,
+					...Object.values(offer.traits).flat(),
+				].some((value) => value.toLowerCase().includes(query)))
+		);
+	});
+	const validRequest =
+		goal.trim().length >= 10 &&
+		/^\d+$/.test(weeks.trim()) &&
+		Number(weeks) >= 1 &&
+		Number(weeks) <= 26;
 	return (
 		<>
 			{!ready && !error && (
@@ -292,194 +321,325 @@ export default function Workspace({
 			)}
 			{ready && section === "Mentorship" && (
 				<>
-					{role === "student" ? (
-						<>
-							<Text style={s.brand}>Recommended mentors</Text>
-							{scores.length === 0 ? (
-								<Text style={t.body}>
-									No approved mentors with open places.
+					<Card dark>
+						<View
+							style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+						>
+							<IconTile icon="people-outline" tint="sand" />
+							<View style={{ flex: 1, gap: 3 }}>
+								<Text style={t.cardTitle}>
+									{role === "student"
+										? "Mentorship that fits your goals"
+										: "Your mentoring practice"}
 								</Text>
-							) : (
+								<Text style={t.body}>
+									{role === "student"
+										? "Connect with a verified scholarship recipient for feedback and application planning."
+										: "Manage incoming requests and share your experience with applicants."}
+								</Text>
+							</View>
+						</View>
+						<Text style={t.body}>
+							{cases.filter((item) => item.status === "active").length} active ·{" "}
+							{cases.filter((item) => item.status === "pending").length} pending
+						</Text>
+					</Card>
+					<View style={t.row}>
+						<Action
+							label={role === "student" ? "Find mentors" : "Availability"}
+							tone={view === "directory" ? "primary" : "light"}
+							onPress={() => setView("directory")}
+						/>
+						<Action
+							label="My mentorships"
+							tone={view === "cases" ? "primary" : "light"}
+							onPress={() => setView("cases")}
+						/>
+					</View>
+					{!!notice && (
+						<Text style={t.body} accessibilityLiveRegion="polite">
+							{notice}
+						</Text>
+					)}
+					{view === "directory" &&
+						(role === "student" ? (
+							<>
+								<Text accessibilityRole="header" style={t.cardTitle}>
+									Mentor directory
+								</Text>
+								{scores.length === 0 ? (
+									<Card>
+										<IconTile icon="calendar-outline" />
+										<Text style={t.rowTitle}>No mentor openings right now</Text>
+										<Text style={t.body}>
+											While you wait, choose one application and write down the
+											two questions you want a mentor to help you answer.
+										</Text>
+										{openResources && (
+											<Action
+												label="Open application resources"
+												tone="light"
+												onPress={openResources}
+											/>
+										)}
+										<Action
+											label="Refresh directory"
+											tone="light"
+											onPress={() => refresh((value) => value + 1)}
+										/>
+									</Card>
+								) : (
+									<Field
+										label="Search by mentor, scholarship or expertise"
+										value={search}
+										change={setSearch}
+									/>
+								)}
+								{scores.length > 0 && visibleMentors.length === 0 && (
+									<Text style={t.body}>No mentors match your search.</Text>
+								)}
+								{visibleMentors.map((m) => {
+									const o = offers.find((v) => v.id === m.id)!;
+									return (
+										<Card key={m.id}>
+											<Text style={t.eyebrow}>VERIFIED MENTOR</Text>
+											<Text style={t.cardTitle}>{o.full_name}</Text>
+											<Text style={t.rowTitle}>{o.scholarship}</Text>
+											<Text style={t.body}>{o.biography}</Text>
+											{o.traits.assistance?.length ? (
+												<Text style={t.body}>
+													{o.traits.assistance.join(" · ")}
+												</Text>
+											) : null}
+											{m.breakdown.some((factor) => factor.points > 0) && (
+												<Text style={t.body}>{m.score}% preference match</Text>
+											)}
+											{requestFor === m.id ? (
+												<>
+													<Field
+														label="What would you like help with?"
+														value={goal}
+														change={setGoal}
+													/>
+													<Field
+														label="Duration in weeks (1–26)"
+														value={weeks}
+														change={setWeeks}
+													/>
+													<Text style={t.body}>
+														Describe one goal in at least 10 characters. Keep
+														contact details and documents out of the request.
+													</Text>
+													<Action
+														label="Send mentorship request"
+														disabled={busy || !validRequest}
+														onPress={() =>
+															act(async () => {
+																check(
+																	await db!.rpc("request_mentorship", {
+																		mentor: m.id,
+																		goal_text: goal.trim(),
+																		duration_weeks: Number(weeks),
+																	}),
+																);
+																setRequestFor("");
+																setGoal("");
+																setNotice("Mentorship request sent.");
+																setView("cases");
+															})
+														}
+													/>
+													<Action
+														label="Cancel request draft"
+														tone="light"
+														onPress={() => setRequestFor("")}
+													/>
+												</>
+											) : (
+												<Action
+													label="Request mentorship"
+													onPress={() => setRequestFor(m.id)}
+												/>
+											)}
+										</Card>
+									);
+								})}
+							</>
+						) : (
+							<>
+								<Text style={s.brand}>Availability and expertise</Text>
+								{openVerification && (
+									<Action
+										label="View mentor verification"
+										tone="light"
+										onPress={openVerification}
+									/>
+								)}
+								{(Object.keys(weights) as Factor[]).map((f) => (
+									<Field
+										key={f}
+										label={f + " (comma separated)"}
+										value={traits[f] || ""}
+										change={(v) => setTraits({ ...traits, [f]: v })}
+									/>
+								))}
+								<Field
+									label="Maximum active mentees"
+									value={capacity}
+									change={setCapacity}
+								/>
+								<Action
+									label={accept ? "Accepting requests" : "Unavailable"}
+									onPress={() => setAccept(!accept)}
+								/>
+								{action("Save availability", async () => {
+									check(
+										await db!.from("mentor_offers").upsert({
+											mentor_id: id,
+											traits: Object.fromEntries(
+												Object.entries(traits).map(([k, v]) => [k, words(v)]),
+											),
+											capacity: Number(capacity),
+											accepting: accept,
+										}),
+									);
+								})}
+							</>
+						))}
+					{view === "cases" && (
+						<>
+							<Text accessibilityRole="header" style={t.cardTitle}>
+								Your mentorships
+							</Text>
+							{!cases.length && (
+								<Card>
+									<Text style={t.rowTitle}>No mentorship requests yet</Text>
+									<Text style={t.body}>
+										{role === "student"
+											? "Requests and active sessions appear here. Once a mentor accepts, you can exchange messages and share drafts for review."
+											: "New student requests will appear here when you publish your availability."}
+									</Text>
+									<Action
+										label={
+											role === "student" ? "Browse mentors" : "Set availability"
+										}
+										tone="light"
+										onPress={() => setView("directory")}
+									/>
+								</Card>
+							)}
+							{cases.map((c) => (
+								<Card key={c.id}>
+									<Text style={s.label}>{c.goal}</Text>
+									<Text style={t.body}>
+										{c.status}
+										{c.end_at ? " · Ends " + c.end_at.slice(0, 10) : ""}
+									</Text>
+									{(c.status === "pending"
+										? role === "mentor"
+											? ["active", "declined"]
+											: ["cancelled"]
+										: c.status === "active"
+											? ["completed", "cancelled"]
+											: []
+									).map((d) =>
+										action(
+											{
+												active: "Accept",
+												declined: "Decline",
+												cancelled: "Cancel mentorship",
+												completed: "Mark complete",
+											}[d]!,
+											async () => {
+												check(
+													await db!.rpc("change_mentorship", {
+														case_id: c.id,
+														decision: d,
+													}),
+												);
+											},
+										),
+									)}
+									{role === "mentor" && c.end_at && (
+										<Action
+											tone="light"
+											label={
+												assignmentCase === c.id
+													? "Hide assigned tasks"
+													: "View assigned tasks"
+											}
+											onPress={() =>
+												setAssignmentCase(assignmentCase === c.id ? "" : c.id)
+											}
+										/>
+									)}
+									{role === "mentor" && assignmentCase === c.id && (
+										<AssignedTasks
+											key={c.id}
+											memberRole="mentor"
+											mentorshipId={c.id}
+											canAssign={
+												c.status === "active" &&
+												c.end_at !== null &&
+												Date.parse(c.end_at) > Date.now()
+											}
+										/>
+									)}
+									{c.status === "active" && (
+										<Action
+											label="Open conversation"
+											onPress={() => {
+												setMessages([]);
+												select(c.id);
+											}}
+										/>
+									)}
+									{!!c.end_at && (
+										<Action
+											tone="light"
+											label={
+												reviewCase === c.id
+													? "Hide document review"
+													: "Document review"
+											}
+											onPress={() =>
+												setReviewCase(reviewCase === c.id ? "" : c.id)
+											}
+										/>
+									)}
+									{reviewCase === c.id && (
+										<DocumentReviews
+											key={c.id}
+											mentorshipId={c.id}
+											memberRole={role}
+											canShare={
+												c.status === "active" &&
+												c.end_at !== null &&
+												Date.parse(c.end_at) > Date.now()
+											}
+										/>
+									)}
+								</Card>
+							))}
+							{!!selected && (
 								<>
-									<Field
-										label="Mentorship goal"
-										value={goal}
-										change={setGoal}
-									/>
-									<Field
-										label="Duration in weeks (1–26)"
-										value={weeks}
-										change={setWeeks}
-									/>
+									<Text style={s.brand}>Conversation</Text>
+									{messages.map((m) => (
+										<Text key={m.id} style={t.body}>
+											{m.sender_id === id ? "You" : "Peer"} · {m.body}
+										</Text>
+									))}
+									<Field label="Message" value={draft} change={setDraft} />
+									{action("Send message", async () => {
+										check(
+											await db!
+												.from("messages")
+												.insert({ mentorship_id: selected, body: draft }),
+										);
+										setDraft("");
+									})}
 								</>
 							)}
-							{scores.map((m) => {
-								const o = offers.find((v) => v.id === m.id)!;
-								return (
-									<Card key={m.id}>
-										<Text style={s.brand}>
-											{o.full_name} · {m.score}%
-										</Text>
-										<Text style={t.body}>
-											{o.scholarship} · {o.biography}
-										</Text>
-										{m.breakdown.map((b) => (
-											<Text key={b.factor} style={t.body}>
-												{b.factor} · {b.points.toFixed(1)} / {b.weight}
-												{b.missing ? " · missing information" : ""}
-											</Text>
-										))}
-										{action("Request mentorship", async () => {
-											check(
-												await db!.rpc("request_mentorship", {
-													mentor: m.id,
-													goal_text: goal,
-													duration_weeks: Number(weeks),
-												}),
-											);
-										})}
-									</Card>
-								);
-							})}
-						</>
-					) : (
-						<>
-							<Text style={s.brand}>Availability and expertise</Text>
-							{(Object.keys(weights) as Factor[]).map((f) => (
-								<Field
-									key={f}
-									label={f + " (comma separated)"}
-									value={traits[f] || ""}
-									change={(v) => setTraits({ ...traits, [f]: v })}
-								/>
-							))}
-							<Field
-								label="Maximum active mentees"
-								value={capacity}
-								change={setCapacity}
-							/>
-							<Action
-								label={accept ? "Accepting requests" : "Unavailable"}
-								onPress={() => setAccept(!accept)}
-							/>
-							{action("Save availability", async () => {
-								check(
-									await db!.from("mentor_offers").upsert({
-										mentor_id: id,
-										traits: Object.fromEntries(
-											Object.entries(traits).map(([k, v]) => [k, words(v)]),
-										),
-										capacity: Number(capacity),
-										accepting: accept,
-									}),
-								);
-							})}
-						</>
-					)}
-					<Text style={s.brand}>Your mentorships</Text>
-					{!cases.length && (
-						<Text style={t.body}>No mentorship requests yet.</Text>
-					)}
-					{cases.map((c) => (
-						<Card key={c.id}>
-							<Text style={s.label}>{c.goal}</Text>
-							<Text style={t.body}>
-								{c.status}
-								{c.end_at ? " · Ends " + c.end_at.slice(0, 10) : ""}
-							</Text>
-							{(c.status === "pending"
-								? role === "mentor"
-									? ["active", "declined"]
-									: ["cancelled"]
-								: c.status === "active"
-									? ["completed", "cancelled"]
-									: []
-							).map((d) =>
-								action(
-									{
-										active: "Accept",
-										declined: "Decline",
-										cancelled: "Cancel mentorship",
-										completed: "Mark complete",
-									}[d]!,
-									async () => {
-										check(
-											await db!.rpc("change_mentorship", {
-												case_id: c.id,
-												decision: d,
-											}),
-										);
-									},
-								),
-							)}
-							{role === "mentor" && c.end_at && (
-								<Action
-									tone="light"
-									label={
-										assignmentCase === c.id
-											? "Hide assigned tasks"
-											: "View assigned tasks"
-									}
-									onPress={() =>
-										setAssignmentCase(assignmentCase === c.id ? "" : c.id)
-									}
-								/>
-							)}
-							{role === "mentor" && assignmentCase === c.id && (
-								<AssignedTasks
-									key={c.id}
-									memberRole="mentor"
-									mentorshipId={c.id}
-									canAssign={
-										c.status === "active" &&
-										c.end_at !== null &&
-										Date.parse(c.end_at) > Date.now()
-									}
-								/>
-							)}
-							{c.status === "active" && (
-								<Action
-									label="Open conversation"
-									onPress={() => {
-										setMessages([]);
-										select(c.id);
-									}}
-								/>
-							)}
-							{!!c.end_at && (
-								<Action
-									tone="light"
-									label={reviewCase === c.id ? "Hide document review" : "Document review"}
-									onPress={() => setReviewCase(reviewCase === c.id ? "" : c.id)}
-								/>
-							)}
-							{reviewCase === c.id && (
-								<DocumentReviews
-									key={c.id}
-									mentorshipId={c.id}
-									memberRole={role}
-									canShare={c.status === "active" && c.end_at !== null && Date.parse(c.end_at) > Date.now()}
-								/>
-							)}
-						</Card>
-					))}
-					{!!selected && (
-						<>
-							<Text style={s.brand}>Conversation</Text>
-							{messages.map((m) => (
-								<Text key={m.id} style={t.body}>
-									{m.sender_id === id ? "You" : "Peer"} · {m.body}
-								</Text>
-							))}
-							<Field label="Message" value={draft} change={setDraft} />
-							{action("Send message", async () => {
-								check(
-									await db!
-										.from("messages")
-										.insert({ mentorship_id: selected, body: draft }),
-								);
-								setDraft("");
-							})}
 						</>
 					)}
 				</>

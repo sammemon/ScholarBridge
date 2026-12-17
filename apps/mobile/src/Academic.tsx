@@ -1,4 +1,4 @@
-import { Card, t } from "./Shell";
+import { Card, Heading, t } from "./Shell";
 import { useEffect, useState } from "react";
 import { Text } from "react-native";
 import {
@@ -50,14 +50,21 @@ const groups = [
 	],
 	[
 		"Mentorship preferences",
-		"Mentor expertise",
 		"Guidance needed",
 		"Communication language",
 		"Availability",
 		"Preferred duration",
 	],
 ];
-export default function Academic({ userId }: { userId: string }) {
+export default function Academic({
+	userId,
+	section,
+	close,
+}: {
+	userId: string;
+	section: number;
+	close: () => void;
+}) {
 	const [draft, setDraft] = useState<AcademicDraft | null>(null),
 		[message, setMessage] = useState(""),
 		[busy, setBusy] = useState(false),
@@ -82,57 +89,47 @@ export default function Academic({ userId }: { userId: string }) {
 				{!!message && (
 					<Action label="Retry" onPress={() => setRetry(retry + 1)} />
 				)}
+				<Action label="Back to profile" tone="light" onPress={close} />
 			</>
 		);
-	async function save(step: number, complete: boolean) {
+	async function save() {
 		if (!draft || busy) return;
 		setBusy(true);
-		const next = { details: draft.details, step, complete };
 		try {
-			await saveAcademicDraft(userId, next);
-			setDraft(next);
-			setMessage("Profile saved.");
+			await saveAcademicDraft(userId, draft);
+			close();
 		} catch (e) {
 			setMessage(String(e));
 		} finally {
 			setBusy(false);
 		}
 	}
-	const [heading, ...fields] = groups[draft.step];
+	const [heading, ...fields] = groups[section];
 	return (
-		<Card>
-			<Text style={t.eyebrow}>Academic profile · {draft.step + 1} of 5</Text>
-			<Text style={t.cardTitle}>{heading}</Text>
-			{fields.map((f) => (
-				<Field
-					key={f}
-					label={f}
-					value={draft.details[f] || ""}
-					change={(v) =>
-						setDraft({ ...draft, details: { ...draft.details, [f]: v } })
-					}
-				/>
-			))}
-			<Text style={t.body} accessibilityLiveRegion="polite">
-				{message}
-			</Text>
-			<Action
-				label="Save progress"
-				disabled={busy}
-				onPress={() => save(draft.step, draft.complete)}
-			/>
-			{draft.step > 0 && (
+		<>
+			<Heading title={heading} />
+			<Card>
+				{fields.map((f) => (
+					<Field
+						key={f}
+						label={f}
+						value={draft.details[f] || ""}
+						change={(v) =>
+							setDraft({ ...draft, details: { ...draft.details, [f]: v } })
+						}
+					/>
+				))}
+				<Text style={t.body} accessibilityLiveRegion="polite">
+					{message}
+				</Text>
+				<Action label="Save changes" disabled={busy} onPress={save} />
 				<Action
-					label="Previous step"
+					label="Back to profile"
+					tone="light"
 					disabled={busy}
-					onPress={() => save(draft.step - 1, false)}
+					onPress={close}
 				/>
-			)}
-			<Action
-				label={draft.step === 4 ? "Finish profile" : "Save and continue"}
-				disabled={busy}
-				onPress={() => save(Math.min(4, draft.step + 1), draft.step === 4)}
-			/>
-		</Card>
+			</Card>
+		</>
 	);
 }

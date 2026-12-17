@@ -35,6 +35,28 @@ export default function AssistantPanel({
 	const [adultInPakistan, setAdultInPakistan] = useState(false);
 	const [attempt, retry] = useState(0);
 	const topicMode = options?.mode === "topics";
+	const starters =
+		role === "student"
+			? [
+					[
+						"Plan my shortlist",
+						"Help me compare scholarship options by eligibility, deadlines and preparation tasks.",
+					],
+					[
+						"Review my timeline",
+						"Help me plan the documents, tests and references to prepare before a scholarship deadline.",
+					],
+				]
+			: [
+					[
+						"Plan a first session",
+						"Give me an agenda for a first mentorship session about scholarship applications.",
+					],
+					[
+						"Prepare draft feedback",
+						"Give me a rubric for constructive feedback on a scholarship motivation letter.",
+					],
+				];
 	useEffect(() => {
 		if (!apiBaseUrl) return;
 		const controller = new AbortController();
@@ -115,7 +137,7 @@ export default function AssistantPanel({
 		}
 	}
 	return (
-		<Card>
+		<Card dark>
 			<View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
 				<IconTile icon="sparkles-outline" />
 				<Text style={t.cardTitle}>
@@ -182,6 +204,18 @@ export default function AssistantPanel({
 			)}
 			{options?.mode === "question" && (
 				<>
+					<Text style={t.rowTitle}>Start with a question</Text>
+					<View style={t.row}>
+						{starters.map(([label, prompt]) => (
+							<Action
+								key={label}
+								label={label}
+								tone="light"
+								disabled={busy}
+								onPress={() => setQuestion(prompt)}
+							/>
+						))}
+					</View>
 					<Field
 						label="Scholarship preparation question"
 						value={question}
@@ -245,8 +279,14 @@ export default function AssistantPanel({
 			)}
 			{reply && (
 				<>
+					<Text accessibilityRole="header" style={t.cardTitle}>
+						Your guidance
+					</Text>
 					<Text style={s.body}>{reply.guidance}</Text>
 					<Text style={t.body}>{reply.uncertainty}</Text>
+					{reply.sources.length > 0 && (
+						<Text style={t.rowTitle}>Official sources</Text>
+					)}
 					{reply.sources.map((v) => (
 						<Action
 							key={v.id}
@@ -256,6 +296,9 @@ export default function AssistantPanel({
 							}
 						/>
 					))}
+					{reply.tasks.length > 0 && (
+						<Text style={t.rowTitle}>Suggested next steps</Text>
+					)}
 					{reply.tasks.map((v, i) => (
 						<Action
 							key={`${reply.id}:${i}`}

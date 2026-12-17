@@ -22,6 +22,9 @@ const decisions = [
 export default function StudentEvidence({ db }: { db: SupabaseClient }) {
 	const [rows, setRows] = useState<Review[]>([]);
 	const [reasons, setReasons] = useState<Record<string, string>>({});
+	const [decisionMessages, setDecisionMessages] = useState<
+		Record<string, string>
+	>({});
 	const [status, setStatus] = useState("");
 	const [revision, refresh] = useState(0);
 	const [busy, setBusy] = useState(false);
@@ -45,14 +48,18 @@ export default function StudentEvidence({ db }: { db: SupabaseClient }) {
 		};
 	}, [db, revision]);
 	async function decide(row: Review, result: (typeof decisions)[number][0]) {
+		if (busy) return;
+		const showDecision = (message: string) =>
+			setDecisionMessages((current) => ({ ...current, [row.id]: message }));
 		const reason = reasons[row.id]?.trim();
 		if (!reason) {
-			setStatus(
-				"Enter a reason before recording a student verification decision.",
+			showDecision(
+				"Enter a reason before recording a decision for this student.",
 			);
 			return;
 		}
 		setBusy(true);
+		showDecision("");
 		try {
 			const response = await db
 				.from("student_verifications")
@@ -66,9 +73,10 @@ export default function StudentEvidence({ db }: { db: SupabaseClient }) {
 					"The application has already changed. Refresh the queue.",
 				);
 			setStatus("Student verification decision saved.");
+			setRows((current) => current.filter((item) => item.id !== row.id));
 			refresh((value) => value + 1);
 		} catch (error) {
-			setStatus(
+			showDecision(
 				error instanceof Error
 					? error.message
 					: "Could not record the decision.",
@@ -113,6 +121,13 @@ export default function StudentEvidence({ db }: { db: SupabaseClient }) {
 							}
 						/>
 					</label>
+					{!row.verification_packet && (
+						<p>
+							Approval requires a separate university ID and academic record.
+							Choose Request new evidence and tell the student which documents
+							to upload.
+						</p>
+					)}
 					{decisions.map(([value, label]) => (
 						<button
 							type="button"
@@ -125,6 +140,7 @@ export default function StudentEvidence({ db }: { db: SupabaseClient }) {
 							{label}
 						</button>
 					))}
+					<p role="status">{decisionMessages[row.id]}</p>
 				</article>
 			))}
 		</section>
