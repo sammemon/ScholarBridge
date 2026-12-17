@@ -153,3 +153,7 @@ Android 0.5.14 reorganizes Profile into a verification summary and separate acad
 All 36 Vitest checks passed, including a legacy student submission blocked from approval, a reviewer request for new evidence, and a successful approval visible to the student after submitting both files. Mobile typechecking and lint passed. These checks use synthetic documents and accounts.
 
 The 390 px browser fixture passed saving study goals, refreshing an approval, opening a playbook while AI is locked, submitting an AI question after simulated approval, requesting a mentorship, and filtering Explore. The web admin fixture verified the disabled action for a legacy student submission, requested new evidence, and approved a separate complete submission. The hosted admin deployment passed. The live student queue had one legacy submission still pending and one already marked for new evidence. Neither had a complete evidence packet.
+
+A separate mentor browser fixture passed verified profile display, saving availability, loading a Copilot question, and opening its first-session playbook. GitHub verification passed and the hosted readiness endpoint reported Auth and AI configured. Live provider replies and physical Android installation remain open.
+
+GitHub Actions compiled, verified and published the [0.5.14 arm64 Android preview](https://github.com/sammemon/ScholarBridge/releases/tag/v0.5.14-preview) on 17 December 2026. The public APK download returned HTTP 200.
