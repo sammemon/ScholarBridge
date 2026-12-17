@@ -13,6 +13,10 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { admin } from "./adminStyles";
 import { color } from "./palette";
 import { Action, Field } from "./ui";
+import {
+	packetFiles,
+	type EvidencePacket,
+} from "../../../packages/verification/evidence";
 
 const batch = 25;
 const studentDecisions = [
@@ -33,6 +37,7 @@ type Review = {
 	description: string;
 	details?: Record<string, string>;
 	path: string;
+	packet: EvidencePacket | null;
 	status: string;
 	reason: string | null;
 };
@@ -75,7 +80,7 @@ export default function AdminReviews({
 				const query = db
 					.from("student_verifications")
 					.select(
-						"id,institution,academic_status,evidence_path,status,reason,profiles!student_verifications_user_id_fkey(full_name)",
+						"id,institution,academic_status,evidence_path,verification_packet,status,reason,profiles!student_verifications_user_id_fkey(full_name)",
 					);
 				const { data, error } = await (pending
 					? query.eq("status", "submitted")
@@ -93,6 +98,7 @@ export default function AdminReviews({
 					title: row.institution,
 					description: row.academic_status,
 					path: row.evidence_path,
+					packet: row.verification_packet,
 					status: row.status,
 					reason: row.reason,
 				}));
@@ -100,7 +106,7 @@ export default function AdminReviews({
 			const query = db
 				.from("mentor_applications")
 				.select(
-					"user_id,scholarship,biography,onboarding_details,evidence_path,status,reason,profiles!mentor_applications_user_id_fkey(full_name)",
+					"user_id,scholarship,biography,onboarding_details,evidence_path,verification_packet,status,reason,profiles!mentor_applications_user_id_fkey(full_name)",
 				);
 			const statuses = ["submitted", "under_review"];
 			const { data, error } = await (pending
@@ -120,6 +126,7 @@ export default function AdminReviews({
 				description: row.biography,
 				details: row.onboarding_details,
 				path: row.evidence_path,
+				packet: row.verification_packet,
 				status: row.status,
 				reason: row.reason,
 			}));
@@ -158,15 +165,15 @@ export default function AdminReviews({
 		return () => subscription.remove();
 	}, [busy, selected]);
 
-	async function evidence(row: Review) {
+	async function evidence(path: string) {
 		setBusy(true);
 		setMessage("");
 		try {
 			const { data, error } = await db.storage
 				.from(student ? "student-evidence" : "mentor-evidence")
-				.createSignedUrl(row.path, 60);
+				.createSignedUrl(path, 60);
 			if (error) throw error;
-			if (/\.(?:jpe?g|png)$/i.test(row.path)) setPreview(data.signedUrl);
+			if (/\.(?:jpe?g|png)$/i.test(path)) setPreview(data.signedUrl);
 			else await Linking.openURL(data.signedUrl);
 		} catch {
 			setMessage("Could not open the evidence. Try again for a fresh link.");
@@ -248,12 +255,44 @@ export default function AdminReviews({
 								<Text style={admin.body}>{selected.reason}</Text>
 							</View>
 						)}
-						<Action
-							label="Open private evidence"
-							tone="light"
-							disabled={busy}
-							onPress={() => void evidence(selected)}
-						/>
+						{selected.packet ? (
+							<>
+								<Text style={admin.label}>Verification packet</Text>
+								<Text style={admin.body}>
+									{selected.packet.institution} · {selected.packet.term}
+									{"\n"}Student number {selected.packet.student_number}
+								</Text>
+								<Text style={admin.body}>
+									{selected.packet.grade_status === "reported"
+										? `Semester GPA ${selected.packet.sgpa} · Cumulative GPA ${selected.packet.cgpa} · Scale ${selected.packet.scale}`
+										: selected.packet.grade_status === "pending"
+											? "Grades pending"
+											: "Record uses a different grading system"}
+								</Text>
+							</>
+						) : (
+							<Text style={admin.body}>
+								Request a complete evidence packet before verifying this
+								submission.
+							</Text>
+						)}
+						{packetFiles(
+							student ? "student" : "mentor",
+							selected.path,
+							selected.packet,
+						).map((file) => (
+							<Action
+								key={file.path}
+								label={
+									selected.packet
+										? `Open ${file.label.toLowerCase()}`
+										: "Open private evidence"
+								}
+								tone="light"
+								disabled={busy}
+								onPress={() => void evidence(file.path)}
+							/>
+						))}
 					</View>
 					{(!student || selected.status === "submitted") && (
 						<View style={admin.card}>
@@ -272,7 +311,9 @@ export default function AdminReviews({
 										<Action
 											key={choice[0]}
 											label={choice[1]}
-											disabled={busy}
+											disabled={
+												busy || (choice[0] === "approved" && !selected.packet)
+											}
 											tone={decision?.[0] === choice[0] ? "primary" : "light"}
 											onPress={() => setDecision(choice)}
 										/>

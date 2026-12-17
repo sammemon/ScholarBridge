@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import EvidenceCheck from "./EvidenceCheck";
+import type { EvidencePacket } from "../../../packages/verification/evidence";
+import EvidencePacketReview from "./EvidencePacketReview";
 
 type Review = {
 	id: string;
@@ -8,6 +9,7 @@ type Review = {
 	institution: string;
 	academic_status: string;
 	evidence_path: string;
+	verification_packet: EvidencePacket | null;
 	status: string;
 	reason: string | null;
 	profiles: { full_name: string } | null;
@@ -27,7 +29,7 @@ export default function StudentEvidence({ db }: { db: SupabaseClient }) {
 		let active = true;
 		db.from("student_verifications")
 			.select(
-				"id,user_id,institution,academic_status,evidence_path,status,reason,profiles!student_verifications_user_id_fkey(full_name)",
+				"id,user_id,institution,academic_status,evidence_path,verification_packet,status,reason,profiles!student_verifications_user_id_fkey(full_name)",
 			)
 			.eq("status", "submitted")
 			.order("created_at")
@@ -89,24 +91,15 @@ export default function StudentEvidence({ db }: { db: SupabaseClient }) {
 					<p>
 						{row.institution} · {row.academic_status}
 					</p>
-					<EvidenceCheck
+					<EvidencePacketReview
 						key={row.evidence_path}
 						db={db}
-						bucket="student-evidence"
+						role="student"
 						path={row.evidence_path}
+						packet={row.verification_packet}
+						name={row.profiles?.full_name}
+						academicStatus={row.academic_status}
 					/>
-					<button
-						type="button"
-						onClick={async () => {
-							const { data, error } = await db.storage
-								.from("student-evidence")
-								.createSignedUrl(row.evidence_path, 60);
-							if (error) setStatus(error.message);
-							else window.location.assign(data.signedUrl);
-						}}
-					>
-						Open private student evidence
-					</button>
 					<label>
 						Student verification reason{" "}
 						<textarea
@@ -124,7 +117,9 @@ export default function StudentEvidence({ db }: { db: SupabaseClient }) {
 						<button
 							type="button"
 							key={value}
-							disabled={busy}
+							disabled={
+								busy || (value === "approved" && !row.verification_packet)
+							}
 							onClick={() => decide(row, value)}
 						>
 							{label}

@@ -31,7 +31,6 @@ import { color } from "../src/palette";
 import MemberHome from "../src/MemberHome";
 import StudentHome from "../src/StudentHome";
 import Resources from "../src/Resources";
-import Mentor from "../src/Mentor";
 import { db } from "../src/client";
 import {
 	clearDeadlineReminders,
@@ -51,6 +50,7 @@ function Member({
 	const [onboarding, setOnboarding] = useState(false);
 	const [section, setSection] = useState("Scholarships");
 	const [catalogueQuery, setCatalogueQuery] = useState("");
+	const [planApplication, setPlanApplication] = useState<string>();
 	const [profile, setProfile] = useState<{
 			full_name: string;
 			role: string;
@@ -229,6 +229,10 @@ function Member({
 									<Scholarships
 										key={catalogueQuery}
 										initialQuery={catalogueQuery}
+										openApplication={(id) => {
+											setPlanApplication(id);
+											open("Plan");
+										}}
 									/>
 								</>
 							)}
@@ -278,7 +282,12 @@ function Member({
 								title="Application tracker"
 								summary="Track saved programmes, next deadlines and the tasks you need to finish."
 							/>
-							<Scholarships view="plan" userId={session.user.id} />
+							<Scholarships
+								view="plan"
+								userId={session.user.id}
+								initialApplication={planApplication}
+								openMentors={() => open("Mentors")}
+							/>
 							<AssignedTasks memberRole="student" />
 							<Workspace
 								role={profile.role}
@@ -297,15 +306,7 @@ function Member({
 									onPress={() => setOnboarding(true)}
 								/>
 							)}
-							{role === "student" ? (
-								<Academic userId={session.user.id} />
-							) : role === "mentor" ? (
-								<Mentor userId={session.user.id} />
-							) : (
-								<Text style={t.body}>
-									Open the administrative dashboard to review applications.
-								</Text>
-							)}
+							{role === "student" && <Academic userId={session.user.id} />}
 						</>
 					)}
 				</>

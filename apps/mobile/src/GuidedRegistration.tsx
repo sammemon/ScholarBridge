@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as Picker from "expo-document-picker";
 import { Text } from "react-native";
 import { db } from "./client";
@@ -9,9 +9,23 @@ import OnboardingForm, {
 } from "./OnboardingForm";
 import { Card, Heading, IconTile, t } from "./Shell";
 import { Action } from "./ui";
+import VerificationPacketFields, {
+	type PacketFiles,
+} from "./VerificationPacketFields";
+import {
+	evidenceDetails,
+	evidenceFormat,
+	evidenceFormats,
+	maxEvidenceBytes,
+	requiredEvidence,
+	type EvidenceKind,
+} from "../../../packages/verification/evidence";
 
-type Review = { status: string; reason?: string | null };
-const fileTypes = ["application/pdf", "image/jpeg", "image/png"];
+type Review = {
+	status: string;
+	reason?: string | null;
+	onboarding_details?: Answers;
+};
 const reviewLabels: Record<string, string> = {
 	submitted: "Awaiting review",
 	under_review: "Under review",
@@ -38,7 +52,7 @@ export async function readOnboardingReview(
 					.maybeSingle()
 			: await db
 					.from("mentor_applications")
-					.select("status,reason")
+					.select("status,reason,onboarding_details")
 					.eq("user_id", userId)
 					.maybeSingle();
 	if (error) throw new Error(error.message);
@@ -62,21 +76,23 @@ export default function GuidedRegistration({
 	const [initial, setInitial] = useState<Answers>();
 	const [loading, setLoading] = useState(true);
 	const [revision, reload] = useState(0);
-	const [file, setFile] = useState<Picker.DocumentPickerAsset>();
+	const [files, setFiles] = useState<PacketFiles>({});
+	const [packetInput, setPacketInput] = useState<Record<string, string>>({
+		grade_status: "reported",
+	});
+	const uploaded = useRef<Partial<Record<EvidenceKind, string>>>({});
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
 	useEffect(() => {
 		let active = true;
 		Promise.all([
 			readOnboardingReview(role, userId),
-			role === "student"
-				? getAcademicDraft(userId)
-				: Promise.resolve(null),
+			role === "student" ? getAcademicDraft(userId) : Promise.resolve(null),
 		]).then(
 			([current, academic]) => {
 				if (active) {
 					setReview(current);
-					setInitial(academic?.details);
+					setInitial(academic?.details ?? current?.onboarding_details);
 					setLoading(false);
 				}
 			},
@@ -95,20 +111,19 @@ export default function GuidedRegistration({
 			active = false;
 		};
 	}, [role, userId, revision]);
-	async function pick() {
+	async function pick(kind: EvidenceKind) {
 		setError("");
 		try {
 			const result = await Picker.getDocumentAsync({
-				type: fileTypes,
+				type: evidenceFormats.map(({ mime }) => mime),
 				copyToCacheDirectory: true,
 			});
 			if (result.canceled) return;
 			const candidate = result.assets[0];
-			if (candidate.size && candidate.size > 5 * 1024 * 1024)
+			if (candidate.size && candidate.size > maxEvidenceBytes)
 				throw new Error("Choose a document no larger than 5 MB.");
-			if (!candidate.mimeType || !fileTypes.includes(candidate.mimeType))
-				throw new Error("Choose a PDF, JPG or PNG.");
-			setFile(candidate);
+			setFiles((current) => ({ ...current, [kind]: candidate }));
+			delete uploaded.current[kind];
 		} catch (failure) {
 			setError(
 				failure instanceof Error
@@ -118,29 +133,48 @@ export default function GuidedRegistration({
 		}
 	}
 	async function submit(answers: Answers) {
-		if (!db || !file || busy) return;
+		if (!db || busy) return;
 		setBusy(true);
 		setError("");
 		try {
-			const content = await (await fetch(file.uri)).arrayBuffer();
-			if (content.byteLength === 0 || content.byteLength > 5 * 1024 * 1024)
-				throw new Error("Choose a nonempty document no larger than 5 MB.");
-			const extension =
-				file.mimeType === "application/pdf"
-					? "pdf"
-					: file.mimeType === "image/png"
-						? "png"
-						: "jpg";
-			const path =
-				userId +
-				"/" +
-				Date.now() +
-				"-" +
-				Math.random().toString(36).slice(2, 9) +
-				"." +
-				extension;
 			const bucket =
 				role === "student" ? "student-evidence" : "mentor-evidence";
+			const details = evidenceDetails({
+				...packetInput,
+				institution: answers.University,
+			});
+			const kinds = requiredEvidence[role];
+			const documents = await Promise.all(
+				kinds.map(async (kind) => {
+					const file = files[kind];
+					if (!file)
+						throw new Error(
+							"Upload each required verification document before submitting.",
+						);
+					const content = await (await fetch(file.uri)).arrayBuffer();
+					const format = evidenceFormat(
+						new Uint8Array(content, 0, Math.min(8, content.byteLength)),
+					);
+					if (!format || content.byteLength > maxEvidenceBytes)
+						throw new Error(
+							"Each document must be a valid PDF, JPG or PNG of 5 MB or less.",
+						);
+					return { kind, content, format };
+				}),
+			);
+			for (const [index, document] of documents.entries()) {
+				for (const previous of documents.slice(0, index)) {
+					const bytes = new Uint8Array(previous.content);
+					if (
+						bytes.length === document.content.byteLength &&
+						new Uint8Array(document.content).every(
+							(byte, offset) => byte === bytes[offset],
+						)
+					) {
+						throw new Error("Upload different documents for each requirement.");
+					}
+				}
+			}
 			if (role === "student") {
 				await saveAcademicDraft(userId, {
 					details: { ...initial, ...answers },
@@ -148,29 +182,50 @@ export default function GuidedRegistration({
 					complete: true,
 				});
 			}
-			const upload = await db.storage
-				.from(bucket)
-				.upload(path, content, { contentType: file.mimeType });
-			if (upload.error) throw upload.error;
+			for (const { kind, content, format } of documents) {
+				if (uploaded.current[kind]) continue;
+				const path = `${userId}/packet-${Date.now()}-${Math.random().toString(36).slice(2)}-${kind}.${format.extension}`;
+				const { error } = await db.storage
+					.from(bucket)
+					.upload(path, content, { contentType: format.mime });
+				if (error) throw error;
+				uploaded.current[kind] = path;
+			}
+			const {
+				identity: identity_path,
+				record: record_path,
+				award,
+			} = uploaded.current;
+			const path = role === "student" ? record_path : award;
+			if (!identity_path || !record_path || !path)
+				throw new Error("Verification uploads are incomplete. Try again.");
+			const verification_packet = { ...details, identity_path, record_path };
 			const result =
 				role === "student"
 					? await db.from("student_verifications").insert({
 							user_id: userId,
 							evidence_path: path,
+							verification_packet,
 							institution: answers.University,
 							academic_status: answers["Graduation status"],
 						})
 					: review?.status === "additional_information"
-						? await db.rpc("resubmit_evidence", { new_path: path })
+						? await db.rpc("resubmit_mentor_packet", {
+								new_path: path,
+								packet: verification_packet,
+								details: answers,
+							})
 						: await db.from("mentor_applications").insert({
 								user_id: userId,
 								biography: answers["Professional biography"],
 								scholarship: answers["Scholarship received"],
 								onboarding_details: answers,
 								evidence_path: path,
+								verification_packet,
 							});
 			if (result.error) throw result.error;
-			setFile(undefined);
+			setFiles({});
+			uploaded.current = {};
 			setReview({ status: "submitted" });
 		} catch (failure) {
 			setError(
@@ -225,40 +280,27 @@ export default function GuidedRegistration({
 							<Text style={t.body}>{review.reason}</Text>
 						</Card>
 					)}
-					{role === "mentor" && review?.status === "additional_information" ? (
-						<Card>
-							<Text style={t.cardTitle}>
-								Send updated verification evidence
-							</Text>
-							<Text style={t.body}>
-								Upload an updated scholarship award letter or the supporting
-								document requested by the reviewer.
-							</Text>
-							<Action
-								tone="light"
-								label={file?.name || "Choose verification document"}
-								onPress={pick}
-								disabled={busy}
+					<OnboardingForm
+						onStepChange={onStepChange}
+						role={role}
+						initial={initial}
+						proofFields={() => (
+							<VerificationPacketFields
+								role={role}
+								details={packetInput}
+								change={(key, value) => {
+									setError("");
+									setPacketInput((current) => ({ ...current, [key]: value }));
+								}}
+								files={files}
+								pick={(kind) => void pick(kind)}
+								busy={busy}
 							/>
-							<Action
-								label="Send updated proof"
-								onPress={() => submit({})}
-								disabled={busy || !file}
-							/>
-							{!!error && <Text style={t.body}>{error}</Text>}
-						</Card>
-					) : (
-						<OnboardingForm
-							onStepChange={onStepChange}
-							role={role}
-							initial={initial}
-							evidenceName={file?.name}
-							pick={pick}
-							submit={submit}
-							busy={busy}
-							error={error}
-						/>
-					)}
+						)}
+						submit={submit}
+						busy={busy}
+						error={error}
+					/>
 				</>
 			)}
 		</>

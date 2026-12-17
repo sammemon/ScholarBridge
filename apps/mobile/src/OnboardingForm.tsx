@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
 	Pressable,
 	StyleSheet,
@@ -18,6 +18,10 @@ import { color } from "./palette";
 import { IconTile, t } from "./Shell";
 import { Action, Field } from "./ui";
 import ChoiceField from "./ChoiceField";
+import {
+	evidenceDocuments,
+	requiredEvidence,
+} from "../../../packages/verification/evidence";
 import {
 	academicFields,
 	countries,
@@ -292,9 +296,8 @@ export default function OnboardingForm({
 	role,
 	preview = false,
 	initial,
-	evidenceName,
+	proofFields,
 	onStepChange,
-	pick,
 	submit,
 	busy = false,
 	error,
@@ -302,9 +305,8 @@ export default function OnboardingForm({
 	role: OnboardingRole;
 	preview?: boolean;
 	initial?: Answers;
-	evidenceName?: string;
+	proofFields?: (answers: Answers) => ReactNode;
 	onStepChange?: () => void;
-	pick?: () => void;
 	submit?: (answers: Answers) => void;
 	busy?: boolean;
 	error?: string;
@@ -317,10 +319,6 @@ export default function OnboardingForm({
 	const steps = role === "student" ? studentStages : mentorStages;
 	const section = steps[stage];
 	const stepLabels = [...steps.map((item) => item.label), "Proof"];
-	const proof =
-		role === "student"
-			? "enrolment letter, student ID, or graduation document"
-			: "scholarship award letter, plus relevant proof of current study or work if available";
 	function change(label: string, value: string) {
 		setAnswers((previous) => ({ ...previous, [label]: value }));
 		setFeedback("");
@@ -346,10 +344,6 @@ export default function OnboardingForm({
 			onStepChange?.();
 			setFeedback("");
 		} else if (!preview) {
-			if (!evidenceName) {
-				setFeedback("Choose a verification document before submitting.");
-				return;
-			}
 			submit?.(
 				Object.fromEntries(
 					Object.entries(answers).map(([label, value]) => [
@@ -401,7 +395,7 @@ export default function OnboardingForm({
 					}
 					summary={
 						section?.summary ??
-						"Provide one private document so an authorized reviewer can confirm your details."
+						"Provide the documents and academic details needed for your verification review."
 					}
 				/>
 				<View style={entry.surface}>
@@ -505,8 +499,8 @@ export default function OnboardingForm({
 											: "Scholarship and activity evidence"}
 									</Text>
 									<Text style={t.body}>
-										Upload a {proof}. You can combine pages into one PDF. Cover
-										unrelated information before sharing.
+										Choose a separate PDF, JPG or PNG for each requirement.
+										Cover unrelated personal information before sharing.
 									</Text>
 								</View>
 							</View>
@@ -517,23 +511,14 @@ export default function OnboardingForm({
 							</Text>
 							{preview ? (
 								<Text style={form.help}>
-									Document upload is available after you create and verify an
-									account.
+									Required after email confirmation:{" "}
+									{requiredEvidence[role]
+										.map((kind) => evidenceDocuments[kind].label)
+										.join(", ")}
+									.
 								</Text>
 							) : (
-								<Action
-									tone="light"
-									label={
-										evidenceName
-											? `Change document · ${evidenceName}`
-											: "Choose PDF, JPG or PNG"
-									}
-									disabled={busy}
-									onPress={() => {
-										setFeedback("");
-										pick?.();
-									}}
-								/>
+								proofFields?.(answers)
 							)}
 						</>
 					)}

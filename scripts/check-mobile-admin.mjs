@@ -99,6 +99,7 @@ try {
 										institution: "Fixture University",
 										academic_status: "Currently enrolled",
 										evidence_path: `${id}/enrollment.pdf`,
+										verification_packet: { institution: "Fixture University", student_number: "SB-001", term: "Fall 2026", grade_status: "reported", sgpa: 3.2, cgpa: 3.6, scale: 4, identity_path: `${id}/identity.jpg`, record_path: `${id}/enrollment.pdf` },
 										status: "submitted",
 										reason: null,
 										profiles: { full_name: "Fixture Student" },

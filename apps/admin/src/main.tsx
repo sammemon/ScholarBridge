@@ -3,7 +3,8 @@ import { createRoot } from "react-dom/client";
 import { createClient, type Session } from "@supabase/supabase-js";
 import Operations from "./Operations";
 import StudentEvidence from "./StudentEvidence";
-import EvidenceCheck from "./EvidenceCheck";
+import EvidencePacketReview from "./EvidencePacketReview";
+import type { EvidencePacket } from "../../../packages/verification/evidence";
 import AdminAuth from "./AdminAuth";
 import "./style.css";
 const url = import.meta.env.VITE_SUPABASE_URL,
@@ -14,6 +15,8 @@ type Application = {
 	biography: string;
 	scholarship: string;
 	evidence_path: string;
+	verification_packet?: EvidencePacket | null;
+	profiles?: { full_name: string } | null;
 	status: string;
 	reason: string | null;
 	onboarding_details?: Record<string, string>;
@@ -41,7 +44,7 @@ function Review({ session }: { session: Session }) {
 			setName(profile.data.full_name);
 			const result = await db!
 				.from("mentor_applications")
-				.select("*")
+				.select("*,profiles!mentor_applications_user_id_fkey(full_name)")
 				.order("status");
 			if (active) {
 				if (result.error) setMessage(result.error.message);
@@ -116,25 +119,20 @@ function Review({ session }: { session: Session }) {
 						)}
 					<p>{r.reason}</p>
 					{db && (
-						<EvidenceCheck
+						<EvidencePacketReview
 							key={r.evidence_path}
 							db={db}
-							bucket="mentor-evidence"
+							role="mentor"
 							path={r.evidence_path}
+							packet={r.verification_packet}
+							name={r.profiles?.full_name}
+							academicStatus={r.onboarding_details?.["Graduation status"]}
+							award={{
+								scholarship: r.scholarship,
+								year: r.onboarding_details?.["Award year"],
+							}}
 						/>
 					)}
-					<button
-						type="button"
-						onClick={async () => {
-							const { data, error } = await db!.storage
-								.from("mentor-evidence")
-								.createSignedUrl(r.evidence_path, 60);
-							if (error) setMessage(error.message);
-							else window.location.assign(data.signedUrl);
-						}}
-					>
-						Open private evidence
-					</button>
 					<label>
 						Decision reason
 						<textarea
@@ -150,7 +148,7 @@ function Review({ session }: { session: Session }) {
 							<button
 								type="button"
 								key={v}
-								disabled={busy}
+								disabled={busy || (v === "approved" && !r.verification_packet)}
 								onClick={() => review(r, v)}
 							>
 								{

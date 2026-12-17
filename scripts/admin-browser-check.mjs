@@ -117,6 +117,14 @@ try {
     const page = await browser.newPage();
     const id = '00000000-0000-4000-8000-000000000001';
     const application = {user_id:id, scholarship:'Test award', biography:'Verification fixture', evidence_path:id+'/test.pdf', status:'submitted'};
+    const packet = { ...application, user_id:'00000000-0000-4000-8000-000000000002', scholarship:'Structured award', evidence_path:id+'/award.png', profiles:{full_name:'Sample Student'}, verification_packet:{institution:'Fixture University',student_number:'SB-001',term:'Fall 2026',grade_status:'reported',sgpa:3.2,cgpa:3.6,scale:4,identity_path:id+'/identity.png',record_path:id+'/record.png'} };
+    const png = Buffer.from(await page.evaluate(() => {
+      const canvas=document.createElement('canvas');canvas.width=1100;canvas.height=540;
+      const context=canvas.getContext('2d');context.fillStyle='white';context.fillRect(0,0,1100,540);
+      context.fillStyle='black';context.font='46px Arial';
+      ['Fixture University','Sample Student','SB-001','SGPA 3.20','CGPA 3.60'].forEach((line,index)=>context.fillText(line,42,89+index*85));
+      return canvas.toDataURL('image/png').split(',')[1];
+    }), 'base64');
     const expires = Math.floor(Date.now()/1000)+3600;
     const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
     const token = [encode({alg:'HS256',typ:'JWT'}), encode({sub:id,role:'authenticated',exp:expires}), 'fixture'].join('.');
@@ -128,12 +136,13 @@ try {
         evidenceReads++;
         return route.fulfill({status:200,contentType:'application/pdf',body:evidenceReads===1?'wrong format':'%PDF-1.7\nfixture'});
       }
+      if(path.startsWith('/storage/v1/object/') && path.endsWith('.png')) return route.fulfill({status:200,contentType:'image/png',body:png});
       let data=[];
       if(path==='/auth/v1/token') data={access_token:token,refresh_token:'fixture',token_type:'bearer',expires_in:3600,expires_at:expires,user:{id,aud:'authenticated',role:'authenticated',email:'test@example.invalid',app_metadata:{},user_metadata:{},created_at:new Date().toISOString()}};
       if(path.endsWith('/profiles') && request.method()==='GET') data={role,full_name:'Test reviewer'};
       if(path.endsWith('/mentor_applications')){
-        if(request.method()==='PATCH'){const body=request.postDataJSON();writes.push(body);Object.assign(application,body);data=[{user_id:id}];}
-        else data=[application];
+        if(request.method()==='PATCH'){const body=request.postDataJSON();writes.push(body);Object.assign(packet,body);data=[{user_id:packet.user_id}];}
+        else data=[application,packet];
       }
       await route.fulfill({status:200,contentType:'application/json',headers:{'content-range':'0-0/1'},body:JSON.stringify(data)});
     });
@@ -145,17 +154,28 @@ try {
       await page.getByText('Administrator access required.').waitFor();
       assert.equal(await page.getByRole('button',{name:'Approve',exact:true}).count(),0);
     } else {
-      const approve=page.getByRole('button',{name:'Approve',exact:true});
+      const legacy=page.locator('article').filter({has:page.getByRole('heading',{name:'Test award',exact:true})});
+      const structured=page.locator('article').filter({has:page.getByRole('heading',{name:'Structured award',exact:true})});
+      const approve=structured.getByRole('button',{name:'Approve',exact:true});
       const fileCheck=page.getByRole('button',{name:'Run evidence file check'});
       await fileCheck.click();
       await page.getByText('File check failed. The file signature and document format need review.').waitFor();
       await fileCheck.click();
       await page.getByText(/^PDF format verified/).waitFor();
+      assert.equal(await legacy.getByRole('button',{name:'Approve',exact:true}).isEnabled(),false);
+      await structured.getByRole('button',{name:'Analyze uploaded evidence',exact:true}).click();
+      try {
+        await structured.getByText('Cumulative GPA: matches the declared value.',{exact:true}).first().waitFor({timeout:60000});
+      } catch (error) {
+        throw new Error(await structured.locator('.evidence-packet').innerText(), {cause:error});
+      }
+      await structured.getByLabel('University record export (JSON)').setInputFiles({name:'fixture-registrar.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({institution:'Fixture University',source_reference:'Fixture registrar',records:[{student_number:'SB-001',full_name:'Sample Student',term:'Fall 2026',sgpa:3.2,cgpa:3.7,scale:4}]}))});
+      await structured.getByText(/Cumulative GPA.*Differs/).waitFor();
       assert.equal(writes.length,0);
       await approve.click();
       await page.getByText('Record a reason for this decision.').waitFor();
       assert.equal(writes.length,0);
-      await page.getByLabel('Decision reason').fill('Reviewed synthetic evidence');
+      await structured.getByLabel('Decision reason').fill('Reviewed synthetic evidence');
       await approve.click();
       await page.getByText('Decision recorded.').waitFor();
       assert.deepEqual(writes,[{status:'approved',reason:'Reviewed synthetic evidence'}]);

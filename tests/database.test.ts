@@ -68,10 +68,21 @@ it("requires human approval, limits capacity and isolates conversations", async 
 		(await db.query("select * from mentor_directory()")).rows,
 	).toHaveLength(0);
 	await login(admin);
+	await expect(db.exec("update mentor_applications set status='approved',reason='Reviewed'")).rejects.toThrow(/complete evidence packet/);
+	await db.exec("update mentor_applications set status='additional_information',reason='Upload the full packet'");
+	await login(mentor);
+	const identity = mentor + "/student-id.jpg";
+	const record = mentor + "/transcript.pdf";
+	for (const path of [identity, record]) await db.query("insert into storage.objects values ('mentor-evidence',$1)", [path]);
+	const packet = { institution: "Test University", student_number: "TEST-100", term: "Fall 2026", grade_status: "reported", scale: 4, sgpa: 3.5, cgpa: 3.4, identity_path: identity, record_path: record };
+	const details = { "Professional biography": "Biography", "Scholarship received": "Award" };
+	await expect(db.query("select resubmit_mentor_packet($1,$2,$3)", [mentor + "/award.pdf", { ...packet, identity_path: record }, details])).rejects.toThrow(/separate file/);
+	await db.query("select resubmit_mentor_packet($1,$2,$3)", [mentor + "/award.pdf", packet, details]);
+	await login(admin);
 	await db.exec(
 		"update mentor_applications set status='approved',reason='Reviewed'",
 	);
-	expect((await db.query("select * from review_history")).rows).toHaveLength(1);
+	expect((await db.query("select * from review_history")).rows).toHaveLength(2);
 	await login(student);
 	const req = () =>
 		db.query<{ id: string }>(
@@ -158,8 +169,14 @@ it("keeps scholarship application plans private and accepts only published entri
 	await expect(db.query("update scholarship_applications set status='unrecognized' where scholarship_id=$1", [id])).rejects.toThrow();
 	await expect(db.query("update scholarship_applications set user_id=$1 where scholarship_id=$2", [other,id])).rejects.toThrow();
 	await db.query("update scholarship_applications set status='preparing',target_date='2027-02-15' where scholarship_id=$1", [id]);
+	await db.query("select set_application_checklist_item($1,'academic',true)", [id]);
+	await db.query("select set_application_checklist_item($1,'statement',true)", [id]);
+	await db.query("select set_application_checklist_item($1,'academic',true)", [id]);
+	const checklist = (await db.query("select set_application_checklist_item($1,'statement',false) as items", [id])).rows;
+	expect(checklist).toEqual([{ items: ["academic"] }]);
 	expect((await db.query("select status,target_date::text from scholarship_applications")).rows).toEqual([{ status:"preparing",target_date:"2027-02-15" }]);
 	await login(other);
+	await expect(db.query("select set_application_checklist_item($1,'academic',false)", [id])).rejects.toThrow(/unavailable/);
 	expect((await db.query("select * from scholarship_applications")).rows).toEqual([]);
 	expect((await db.query("delete from scholarship_applications where scholarship_id=$1 returning scholarship_id", [id])).rows).toEqual([]);
 	await login(mentor);

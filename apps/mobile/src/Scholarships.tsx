@@ -7,6 +7,7 @@ import {
 	View,
 } from "react-native";
 import Eligibility from "./Eligibility";
+import ApplicationChecklist from "./ApplicationChecklist";
 import { eligibilityFor } from "../../../packages/matching-engine/eligibility";
 import type { ControlState } from "./EntryDesign";
 import { Card, IconTile, t } from "./Shell";
@@ -32,6 +33,7 @@ type Application = {
 	scholarship_id: string;
 	status: Stage;
 	target_date: string | null;
+	preparation_checklist: string[];
 };
 type Scholarship = {
 	id: string;
@@ -50,10 +52,16 @@ export default function Scholarships({
 	view = "catalogue",
 	initialQuery = "",
 	userId,
+	initialApplication,
+	openApplication,
+	openMentors,
 }: {
 	view?: "catalogue" | "plan";
 	initialQuery?: string;
 	userId?: string;
+	initialApplication?: string;
+	openApplication?: (id: string) => void;
+	openMentors?: () => void;
 }) {
 	const [catalogue, setCatalogue] = useState<Scholarship[]>([]);
 	const [applications, setApplications] = useState<Application[]>([]);
@@ -64,6 +72,7 @@ export default function Scholarships({
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState("");
 	const [editor, setEditor] = useState<{ id: string; date: string }>();
+	const [workspace, setWorkspace] = useState(initialApplication);
 	const [reminders, setReminders] = useState<Record<string, string>>({});
 	const [checkingReminders, setCheckingReminders] = useState(true);
 	const plan = view === "plan";
@@ -83,7 +92,7 @@ export default function Scholarships({
 				.order("title"),
 			db
 				.from("scholarship_applications")
-				.select("scholarship_id,status,target_date"),
+				.select("scholarship_id,status,target_date,preparation_checklist"),
 		])
 			.then(
 				([catalogue, applications]) => {
@@ -184,7 +193,7 @@ export default function Scholarships({
 							.from("scholarship_applications")
 							.update(next)
 							.eq("scholarship_id", id)
-							.select("scholarship_id,status,target_date")
+							.select("scholarship_id,status,target_date,preparation_checklist")
 							.single()
 					: await db.from("scholarship_applications").upsert(
 							{ scholarship_id: id },
@@ -206,6 +215,38 @@ export default function Scholarships({
 			setEditor(undefined);
 		} catch {
 			setMessage("Couldn’t update your plan. Please try again.");
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	async function updateChecklist(id: string, step: string, done: boolean) {
+		if (!db || busy) return;
+		setBusy(true);
+		setMessage("");
+		try {
+			const { data, error } = await db.rpc("set_application_checklist_item", {
+				application_id: id,
+				item: step,
+				completed: done,
+			});
+			if (error || !Array.isArray(data))
+				throw new Error(
+					"The application checklist couldn’t be updated. Try again.",
+				);
+			setApplications((current) =>
+				current.map((application) =>
+					application.scholarship_id === id
+						? { ...application, preparation_checklist: data }
+						: application,
+				),
+			);
+		} catch (error) {
+			setMessage(
+				error instanceof Error
+					? error.message
+					: "The application checklist couldn’t be updated.",
+			);
 		} finally {
 			setBusy(false);
 		}
@@ -293,10 +334,7 @@ export default function Scholarships({
 				</Card>
 			)}
 			{rows.map(({ id, scholarship, application }) => {
-				const rule =
-					!plan && scholarship
-						? eligibilityFor(scholarship.source, scholarship.deadline)
-						: null;
+				const rule = scholarship ? eligibilityFor(scholarship.source, scholarship.deadline) : null;
 				return (
 					<Card key={id}>
 						<View
@@ -333,6 +371,28 @@ export default function Scholarships({
 						)}
 						{plan && application && (
 							<>
+								<Action
+									label={
+										workspace === id
+											? "Close application checklist"
+											: "Open application checklist"
+									}
+									tone={workspace === id ? "light" : "primary"}
+									onPress={() =>
+										setWorkspace(workspace === id ? undefined : id)
+									}
+								/>
+								{workspace === id && (
+									<ApplicationChecklist
+										completed={application.preparation_checklist ?? []}
+										busy={busy}
+										change={(step, done) =>
+											void updateChecklist(id, step, done)
+										}
+										openMentors={openMentors}
+												rule={rule}
+									/>
+								)}
 								<View style={t.row}>
 									{stages.map(([value, label]) => (
 										<Pressable
@@ -433,7 +493,10 @@ export default function Scholarships({
 								onPress={() => change(id, plan ? null : {})}
 							/>
 						) : (
-							<Text style={t.eyebrow}>In your plan</Text>
+							<Action
+								label="Open application workspace"
+								onPress={() => openApplication?.(id)}
+							/>
 						)}
 					</Card>
 				);

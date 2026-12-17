@@ -36,6 +36,14 @@ For a provisioned reviewer account, send the reviewer the dashboard URL with `?s
 
 On Android, assigned reviewers can open **Get started → Administrator sign in** and use the same email and password. The native dashboard includes student and mentor reviews, community reports, the mentor audit trail, and the verified scholarship catalogue. Image evidence opens in the app. Other supported evidence uses the device's link handler with a short-lived signed URL.
 
+## Evidence review
+
+Students submit their university ID and official academic record as separate files. Mentors also submit their scholarship award letter. The packet records the student number and academic term. Applicants who report GPA enter the previous semester GPA, cumulative GPA and scale. The form accepts pending results or a record that uses a different grading system. For an older single-file application, request the full packet before approval.
+
+In the web administrator portal, **Analyze uploaded evidence** runs local text recognition on images and the first two PDF pages. The reviewer can then compare the application with an authorized registrar or issuer export. ScholarBridge has no automatic connection to university records. Use an export that the institution authorized for this review and check its provenance before relying on the comparison.
+
+The comparison reads JSON in the browser. Use an object with `institution`, `source_reference` and `records`. Each record needs `student_number` as text. The comparison accepts `full_name`, `academic_status`, `term`, `sgpa`, `cgpa`, `scale`, `scholarship` and `award_year` when the issuing institution supplies them. A match reports agreement between the supplied fields and the application. The administrator records the final decision. The recognition workers and language model are served with the admin site. The portal keeps extracted text and the selected export in browser memory for the review, and neither goes to Gemini.
+
 ## Android public build
 
 Use the **Android distribution APK** workflow once a dedicated ScholarBridge Supabase project and the live HTTPS API are ready. Set the repository variables `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` (a publishable key also works), and `EXPO_PUBLIC_API_URL`. Store the organization-owned release keystore as `ANDROID_RELEASE_KEYSTORE_BASE64`. Set `ANDROID_RELEASE_KEY_ALIAS`, `ANDROID_RELEASE_KEYSTORE_PASSWORD`, and `ANDROID_RELEASE_KEY_PASSWORD` as Actions secrets.
