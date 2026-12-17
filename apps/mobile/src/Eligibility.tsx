@@ -203,11 +203,12 @@ function HecEligibility({
 							</Text>
 							<Text style={t.body}>{outcome.next}</Text>
 							<Text style={t.rowTitle}>
+								Met{" "}
 								{checks.length -
 									outcome.unmet.length -
-									outcome.unanswered.length}{" "}
-								met · {outcome.unmet.length} gaps · {outcome.unanswered.length}{" "}
-								to confirm
+									outcome.unanswered.length}
+								{" · "}Gaps {outcome.unmet.length}
+								{" · "}To confirm {outcome.unanswered.length}
 							</Text>
 							{outcome.findings
 								.filter((finding) => finding.outcome !== "Met" || showMet)
