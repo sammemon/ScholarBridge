@@ -136,6 +136,10 @@ try {
     const id = '00000000-0000-4000-8000-000000000001';
     const application = {user_id:id, scholarship:'Test award', biography:'Verification fixture', evidence_path:id+'/test.pdf', status:'submitted'};
     const packet = { ...application, user_id:'00000000-0000-4000-8000-000000000002', scholarship:'Structured award', evidence_path:id+'/award.png', profiles:{full_name:'Sample Student'}, verification_packet:{institution:'Fixture University',student_number:'SB-001',term:'Fall 2026',grade_status:'reported',sgpa:3.2,cgpa:3.6,scale:4,identity_path:id+'/identity.png',record_path:id+'/record.pdf'} };
+    const studentCases = [
+      { id: 'legacy-student', institution: 'Fixture University', academic_status: 'Currently enrolled', evidence_path: id+'/identity.png', profiles: {full_name:'Legacy student'}, status:'submitted' },
+      { id: 'complete-student', institution: 'Fixture University', academic_status: 'Currently enrolled', evidence_path: id+'/record.pdf', verification_packet: packet.verification_packet, profiles: {full_name:'Complete student'}, status:'submitted' },
+    ];
     const png = Buffer.from(await page.evaluate(() => {
       const canvas=document.createElement('canvas');canvas.width=1100;canvas.height=540;
       const context=canvas.getContext('2d');context.fillStyle='white';context.fillRect(0,0,1100,540);
@@ -147,6 +151,7 @@ try {
     const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
     const token = [encode({alg:'HS256',typ:'JWT'}), encode({sub:id,role:'authenticated',exp:expires}), 'fixture'].join('.');
     const writes=[];
+    const studentWrites=[];
     let evidenceReads=0;
     await page.route('https://fixture.invalid/**',async route=>{
       const request=route.request(), path=new URL(request.url()).pathname;
@@ -159,6 +164,17 @@ try {
       let data=[];
       if(path==='/auth/v1/token') data={access_token:token,refresh_token:'fixture',token_type:'bearer',expires_in:3600,expires_at:expires,user:{id,aud:'authenticated',role:'authenticated',email:'test@example.invalid',app_metadata:{},user_metadata:{},created_at:new Date().toISOString()}};
       if(path.endsWith('/profiles') && request.method()==='GET') data={role,full_name:'Test reviewer'};
+      if(path.endsWith('/student_verifications')) {
+        if(request.method()==='PATCH') {
+          const requestedId = new URL(request.url()).searchParams.get('id');
+          const row = studentCases.find(item => requestedId === 'eq.' + item.id);
+          const decision = request.postDataJSON();
+          assert.ok(row);
+          Object.assign(row, decision);
+          data=[{ id:row.id }];
+          studentWrites.push({ id:row.id, ...decision });
+        } else data=studentCases.filter(row=>row.status==='submitted');
+      }
       if(path.endsWith('/mentor_applications')){
         if(request.method()==='PATCH'){const body=request.postDataJSON();writes.push(body);Object.assign(packet,body);data=[{user_id:packet.user_id}];}
         else data=[application,packet];
@@ -176,7 +192,7 @@ try {
       const legacy=page.locator('article').filter({has:page.getByRole('heading',{name:'Test award',exact:true})});
       const structured=page.locator('article').filter({has:page.getByRole('heading',{name:'Structured award',exact:true})});
       const approve=structured.getByRole('button',{name:'Approve',exact:true});
-      const fileCheck=page.getByRole('button',{name:'Run evidence file check'});
+      const fileCheck=legacy.getByRole('button',{name:'Run evidence file check'});
       await fileCheck.click();
       await page.getByText('File check failed. The file signature and document format need review.').waitFor();
       await fileCheck.click();
@@ -201,6 +217,22 @@ try {
       await approve.click();
       await page.getByText('Decision recorded.').waitFor();
       assert.deepEqual(writes,[{status:'approved',reason:'Reviewed synthetic evidence'}]);
+      const legacyStudent=page.locator('article').filter({has:page.getByRole('heading',{name:'Legacy student',exact:true})});
+      const completeStudent=page.locator('article').filter({has:page.getByRole('heading',{name:'Complete student',exact:true})});
+      assert.equal(await legacyStudent.getByRole('button',{name:'Verify',exact:true}).isEnabled(),false);
+      await legacyStudent.getByText(/Approval requires a separate university ID and academic record/).waitFor();
+      await legacyStudent.getByRole('button',{name:'Request new evidence',exact:true}).click();
+      await legacyStudent.getByRole('status').filter({hasText:/Enter a reason/}).waitFor();
+      await legacyStudent.getByLabel('Student verification reason').fill('Please upload the academic record separately.');
+      await legacyStudent.getByRole('button',{name:'Request new evidence',exact:true}).click();
+      await legacyStudent.waitFor({state:'detached'});
+      await completeStudent.getByLabel('Student verification reason').fill('Reviewed the synthetic ID and transcript.');
+      await completeStudent.getByRole('button',{name:'Verify',exact:true}).click();
+      await completeStudent.waitFor({state:'detached'});
+      assert.deepEqual(studentWrites,[
+        {id:'legacy-student',status:'changes_requested',reason:'Please upload the academic record separately.'},
+        {id:'complete-student',status:'approved',reason:'Reviewed the synthetic ID and transcript.'},
+      ]);
     }
     await page.close();
   }
