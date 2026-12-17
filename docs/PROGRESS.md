@@ -163,3 +163,5 @@ Android 0.5.15 leaves document verification optional when opening the student wo
 The admin overview now opens Sentinel’s student and mentor review queues. Sentinel reads uploads locally and gives a follow-up recommendation based on document and authorized registrar checks. A reviewer decides whether to approve. The previously requested student packet was resubmitted and is awaiting review. All 38 Vitest checks passed.
 
 The 390 px browser fixture exercised sign-in with no evidence submission, the Profile access card, a mixed eligibility result, and saving recommendations to the application plan’s Preparation list. The admin browser fixture passed document analysis, registrar comparison, and decisions. The hosted admin Pages deployment passed.
+
+GitHub Actions compiled and published the [0.5.15 Android preview](https://github.com/sammemon/ScholarBridge/releases/tag/v0.5.15-preview) on 17 December 2026. The APK download returned HTTP 200. The live student preview showed playbooks and the pending-approval gate. A live Gemini reply still requires an approved student.
