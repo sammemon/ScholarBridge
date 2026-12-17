@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import {
 	ActivityIndicator,
+	Linking,
 	Pressable,
 	ScrollView,
 	Text,
@@ -91,6 +92,27 @@ export default function AdminDashboard({
 								Admin dashboard
 							</Text>
 							<Text style={admin.body}>Signed in as {name}</Text>
+						</View>
+						<View style={admin.hero}>
+							<Text accessibilityRole="header" style={admin.heading}>
+								Sentinel evidence review
+							</Text>
+							<Text style={admin.body}>
+								Run document reading and registrar comparison from the secure
+								web console. Review decisions can be recorded here or in the
+								console.
+							</Text>
+							<Action
+								label="Open Sentinel web console"
+								tone="light"
+								onPress={() =>
+									void Linking.openURL(
+										"https://sammemon.github.io/ScholarBridge/#sentinel-title",
+									).catch(() =>
+										setError("Couldn’t open the Sentinel web console."),
+									)
+								}
+							/>
 						</View>
 						<Text style={admin.heading} accessibilityRole="header">
 							Needs attention

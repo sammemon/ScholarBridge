@@ -1,34 +1,68 @@
 import { useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import {
-	assessChecklist,
 	assessErasmus,
 	type Answer,
 	chinaTypeAChecks,
 	type DegreeStatus,
 	type eligibilityFor,
 	knowledgeCorridorChecks,
+	officialEligibility,
+	planHecEligibility,
+	type HecCall,
 	type ProgrammeLevel,
 } from "../../../packages/matching-engine/eligibility";
 import type { ControlState } from "./EntryDesign";
 import { t } from "./Shell";
 import { Action, s } from "./ui";
+import { db } from "./client";
 
 type Rule = NonNullable<ReturnType<typeof eligibilityFor>>;
+type NextStep = { label: string; run: () => void; busy?: boolean };
 
-export default function Eligibility({ rule }: { rule: Rule }) {
+export default function Eligibility({
+	rule,
+	closed = false,
+	nextStep,
+	scholarship,
+}: {
+	rule: Rule;
+	closed?: boolean;
+	nextStep?: NextStep;
+	scholarship?: string;
+}) {
 	return rule === "erasmus" ? (
-		<ErasmusEligibility />
+		<ErasmusEligibility nextStep={nextStep} scholarship={scholarship} />
 	) : (
-		<HecEligibility key={rule} china={rule === "china-type-a"} />
+		<HecEligibility
+			key={rule}
+			call={rule}
+			closed={closed}
+			nextStep={nextStep}
+			scholarship={scholarship}
+		/>
 	);
 }
 
-function ErasmusEligibility() {
+function ErasmusEligibility({
+	nextStep,
+	scholarship,
+}: {
+	nextStep?: NextStep;
+	scholarship?: string;
+}) {
 	const [open, show] = useState(false),
 		[degree, choose] = useState<DegreeStatus>("Unknown"),
 		[graduation, setGraduation] = useState<"Yes" | "No" | "Unknown">("Unknown");
 	const assessment = assessErasmus(degree, graduation);
+	const next =
+		degree === "Final year" && graduation === "No"
+			? "Look for a later intake that starts after your graduation date."
+			: degree === "Final year" && graduation === "Unknown"
+				? "Ask your university for your expected graduation date and compare it with the consortium’s start date."
+				: assessment.status === "Potentially eligible"
+					? "Choose a specific programme, confirm its entry requirements and record the consortium’s deadline in your plan."
+					: assessment.next;
 	return (
 		<>
 			<Action
@@ -68,9 +102,23 @@ function ErasmusEligibility() {
 						</>
 					)}
 					<Text style={s.brand}>{assessment.status}</Text>
-					<Text style={s.body}>
-						{assessment.reason} {assessment.next}
-					</Text>
+					<Text style={s.body}>{assessment.reason}</Text>
+					<Text style={t.rowTitle}>Next step</Text>
+					<Text style={t.body}>{next}</Text>
+					<OfficialLink
+						label={officialEligibility.erasmus.label}
+						url={officialEligibility.erasmus.criteria}
+					/>
+					{scholarship && degree !== "Unknown" && (
+						<SaveActions scholarship={scholarship} steps={[next]} />
+					)}
+					{nextStep && (
+						<Action
+							label={nextStep.label}
+							onPress={nextStep.run}
+							disabled={nextStep.busy}
+						/>
+					)}
 				</>
 			)}
 		</>
@@ -80,20 +128,36 @@ function ErasmusEligibility() {
 const levels = ["Bachelor", "Master", "PhD"] as const;
 const choices = ["Yes", "No", "Unsure"] as const;
 
-function HecEligibility({ china }: { china: boolean }) {
+function HecEligibility({
+	call,
+	closed,
+	nextStep,
+	scholarship,
+}: {
+	call: HecCall;
+	closed: boolean;
+	nextStep?: NextStep;
+	scholarship?: string;
+}) {
+	const china = call === "china-type-a";
 	const [open, setOpen] = useState(false);
 	const [level, setLevel] = useState<ProgrammeLevel>();
 	const [answers, setAnswers] = useState<Partial<Record<string, Answer>>>({});
-	const [error, setError] = useState("");
+	const [showMet, setShowMet] = useState(false);
 	const checks = china
 		? level
 			? chinaTypeAChecks(level)
 			: []
 		: knowledgeCorridorChecks;
-	const { status, unmet, unanswered } = assessChecklist(checks, answers);
-	const source = china
-		? "https://www.hec.gov.pk/english/scholarshipsgrants/lao/CGSP/Pages/Eligibility-Criteria.aspx"
-		: "https://www.hec.gov.pk/english/scholarshipsgrants/US-Pakcorridor/Pages/FAQ.aspx";
+	const outcome = planHecEligibility(call, checks, answers, closed);
+	const source = officialEligibility[call];
+	const answered = Object.values(answers).some(
+		(answer) => answer !== undefined,
+	);
+	const gapSteps = outcome.findings.flatMap(({ id, next }) =>
+		next && answers[id] ? [next] : [],
+	);
+	const nextActions = closed || !gapSteps.length ? [outcome.next] : gapSteps;
 	return (
 		<>
 			<Action
@@ -117,6 +181,7 @@ function HecEligibility({ china }: { china: boolean }) {
 								if (level === value) return;
 								setLevel(value);
 								setAnswers({});
+								setShowMet(false);
 							}}
 						/>
 					)}
@@ -131,44 +196,145 @@ function HecEligibility({ china }: { china: boolean }) {
 							}
 						/>
 					))}
-					{checks.length > 0 && (
-						<View style={{ gap: 5 }} accessibilityLiveRegion="polite">
+					{checks.length > 0 && answered && (
+						<View style={{ gap: 12 }} accessibilityLiveRegion="polite">
 							<Text accessibilityRole="header" style={s.brand}>
-								{status}
+								{outcome.status}
 							</Text>
-							{unmet.map(({ id, requirement }) => (
-								<Text key={id} style={t.body}>
-									{requirement}
-								</Text>
-							))}
-							{unanswered.length > 0 && (
-								<Text style={t.body}>
-									Still to check {unanswered.length} of {checks.length}{" "}
-									requirements.
-								</Text>
+							<Text style={t.body}>{outcome.next}</Text>
+							<Text style={t.rowTitle}>
+								{checks.length -
+									outcome.unmet.length -
+									outcome.unanswered.length}{" "}
+								met · {outcome.unmet.length} gaps · {outcome.unanswered.length}{" "}
+								to confirm
+							</Text>
+							{outcome.findings
+								.filter((finding) => finding.outcome !== "Met" || showMet)
+								.map(({ id, outcome: finding, requirement, next }) => (
+									<View
+										key={id}
+										style={[
+											t.menu,
+											{
+												flexDirection: "column",
+												alignItems: "stretch",
+												gap: 5,
+											},
+										]}
+									>
+										<Text style={t.eyebrow}>{finding}</Text>
+										<Text style={t.rowTitle}>{requirement}</Text>
+										{next && <Text style={t.body}>{next}</Text>}
+									</View>
+								))}
+							{outcome.findings.some(({ outcome }) => outcome === "Met") && (
+								<Action
+									label={
+										showMet
+											? "Hide met requirements"
+											: "Show why requirements are met"
+									}
+									tone="light"
+									onPress={() => setShowMet(!showMet)}
+								/>
 							)}
 							<Text style={t.body}>
-								Review the full official criteria before applying. HEC and the
-								university make the eligibility decision.
+								These findings use your answers and the requirements checked
+								here. HEC and the university make the eligibility decision.
 							</Text>
+							{scholarship && (
+								<SaveActions scholarship={scholarship} steps={nextActions} />
+							)}
+							{nextStep && (
+								<Action
+									label={nextStep.label}
+									onPress={nextStep.run}
+									disabled={nextStep.busy}
+								/>
+							)}
 						</View>
 					)}
-					<Action
-						label="Read official eligibility criteria"
-						tone="light"
-						onPress={() => {
-							setError("");
-							void Linking.openURL(source).catch(() =>
-								setError("The official HEC page couldn’t open."),
-							);
-						}}
+					<OfficialLink label={source.label} url={source.criteria} />
+					<OfficialLink
+						label="Official application instructions"
+						url={source.application}
 					/>
-					{!!error && (
-						<Text style={t.body} accessibilityLiveRegion="polite">
-							{error}
-						</Text>
-					)}
 				</View>
+			)}
+		</>
+	);
+}
+
+function SaveActions({
+	scholarship,
+	steps,
+}: {
+	scholarship: string;
+	steps: string[];
+}) {
+	const [busy, setBusy] = useState(false);
+	const [feedback, setFeedback] = useState("");
+	const [saved, setSaved] = useState("");
+	const signature = JSON.stringify(steps);
+	async function save() {
+		if (!db || busy) return;
+		setBusy(true);
+		setFeedback("");
+		const name = Array.from(scholarship).slice(0, 80).join("");
+		try {
+			const { data, error } = await db.rpc(
+				"save_eligibility_preparation_actions",
+				{
+					task_titles: steps.map((step) => `${name} · ${step}`),
+				},
+			);
+			if (error) throw error;
+			setSaved(signature);
+			setFeedback(
+				data === 0
+					? "These actions are already in your Preparation list."
+					: "Next actions saved to your Preparation list.",
+			);
+		} catch {
+			setFeedback("Couldn’t save the next actions. Try again.");
+		} finally {
+			setBusy(false);
+		}
+	}
+	return (
+		<>
+			<Action
+				label="Save next actions"
+				tone="light"
+				onPress={save}
+				disabled={busy || saved === signature}
+			/>
+			{!!feedback && (
+				<Text style={t.body} accessibilityLiveRegion="polite">
+					{feedback}
+				</Text>
+			)}
+		</>
+	);
+}
+
+function OfficialLink({ label, url }: { label: string; url: string }) {
+	const [failed, setFailed] = useState(false);
+	return (
+		<>
+			<Action
+				label={label}
+				tone="light"
+				onPress={() => {
+					setFailed(false);
+					void Linking.openURL(url).catch(() => setFailed(true));
+				}}
+			/>
+			{failed && (
+				<Text style={t.body} accessibilityLiveRegion="polite">
+					The official page couldn’t open.
+				</Text>
 			)}
 		</>
 	);

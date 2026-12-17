@@ -19,7 +19,7 @@ export default function Operations({ db }: { db: SupabaseClient }) {
 	useEffect(() => {
 		let live = true;
 		(async () => {
-			const [r, h, p, a] = await Promise.all([
+			const [r, h, p, a, students] = await Promise.all([
 				db.from("reports").select("*").eq("resolved", false),
 				db
 					.from("review_history")
@@ -31,9 +31,13 @@ export default function Operations({ db }: { db: SupabaseClient }) {
 					.from("mentor_applications")
 					.select("*", { count: "exact", head: true })
 					.eq("status", "submitted"),
+				db
+					.from("student_verifications")
+					.select("id", { count: "exact", head: true })
+					.eq("status", "submitted"),
 			]);
 			if (!live) return;
-			const error = r.error || h.error || p.error || a.error;
+			const error = r.error || h.error || p.error || a.error || students.error;
 			if (error) {
 				setMessage(error.message);
 				return;
@@ -42,7 +46,8 @@ export default function Operations({ db }: { db: SupabaseClient }) {
 			setHistory(h.data || []);
 			setCounts({
 				Accounts: p.count || 0,
-				"Awaiting review": a.count || 0,
+				"Mentor reviews": a.count || 0,
+				"Student reviews": students.count || 0,
 				"Open reports": r.data?.length || 0,
 			});
 		})();
@@ -53,7 +58,10 @@ export default function Operations({ db }: { db: SupabaseClient }) {
 	return (
 		<section>
 			<h2>Platform overview</h2>
-			<Sentinel db={db} counts={counts} />
+			<Sentinel
+				students={counts["Student reviews"]}
+				mentors={counts["Mentor reviews"]}
+			/>
 			<p>
 				{Object.entries(counts)
 					.map(([k, v]) => k + " · " + v)

@@ -52,12 +52,14 @@ export function Shell({
 	tab,
 	change,
 	demo,
+	wide,
 	navigation = tabs,
 	children,
 }: {
 	tab: Tab;
 	change: (tab: Tab) => void;
 	demo?: boolean;
+	wide?: boolean;
 	navigation?: readonly Tab[];
 	children: ReactNode;
 }) {
@@ -69,7 +71,7 @@ export function Shell({
 			</View>
 			<ScrollView
 				key={tab}
-				contentContainerStyle={t.content}
+				contentContainerStyle={[t.content, wide && { maxWidth: 1080 }]}
 				keyboardShouldPersistTaps="handled"
 			>
 				{children}

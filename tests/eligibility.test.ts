@@ -5,6 +5,7 @@ import {
 	chinaTypeAChecks,
 	eligibilityFor,
 	knowledgeCorridorChecks,
+	planHecEligibility,
 } from "../packages/matching-engine/eligibility";
 describe("Erasmus degree requirement", () => {
 	it("preserves missing information", () =>
@@ -24,6 +25,46 @@ describe("Erasmus degree requirement", () => {
 });
 
 describe("HEC programme self-checks", () => {
+	it("pairs gaps and unknowns with distinct actions and keeps passed deadlines explicit", () => {
+		const answers = {
+			education: "Yes",
+			admission: "No",
+			test: "Unsure",
+		} as const;
+		const plan = planHecEligibility(
+			"knowledge-corridor",
+			knowledgeCorridorChecks,
+			answers,
+			false,
+		);
+		expect(plan.findings).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					id: "education",
+					outcome: "Met",
+					next: undefined,
+				}),
+				expect.objectContaining({
+					id: "admission",
+					outcome: "Gap",
+					next: expect.stringContaining("apply"),
+				}),
+				expect.objectContaining({
+					id: "test",
+					outcome: "To confirm",
+					next: expect.stringContaining("valid"),
+				}),
+			]),
+		);
+		expect(
+			planHecEligibility(
+				"knowledge-corridor",
+				knowledgeCorridorChecks,
+				answers,
+				true,
+			).next,
+		).toContain("deadline has passed");
+	});
 	it("uses the degree-specific age, education and test requirements for Type A", () => {
 		const bachelor = chinaTypeAChecks("Bachelor");
 		const master = chinaTypeAChecks("Master");

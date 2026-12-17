@@ -86,7 +86,7 @@ export default function StudentEvidence({ db }: { db: SupabaseClient }) {
 		}
 	}
 	return (
-		<section>
+		<section id="student-review">
 			<h2>Student verification</h2>
 			<p role="status">{status}</p>
 			<button type="button" onClick={() => refresh((value) => value + 1)}>

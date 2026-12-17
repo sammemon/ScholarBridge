@@ -12,6 +12,29 @@ export type EligibilityCheck = {
 	requirement: string;
 };
 export type ProgrammeLevel = "Bachelor" | "Master" | "PhD";
+export type HecCall = "china-type-a" | "knowledge-corridor";
+
+export const officialEligibility = {
+	erasmus: {
+		label: "European Commission programme guidance",
+		criteria:
+			"https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters",
+	},
+	"china-type-a": {
+		label: "HEC Type A eligibility criteria",
+		criteria:
+			"https://www.hec.gov.pk/english/scholarshipsgrants/lao/CGSP/Pages/Eligibility-Criteria.aspx",
+		application:
+			"https://www.hec.gov.pk/english/scholarshipsgrants/lao/CGSP/Pages/Required-Documents.aspx",
+	},
+	"knowledge-corridor": {
+		label: "HEC Knowledge Corridor eligibility FAQ",
+		criteria:
+			"https://www.hec.gov.pk/english/scholarshipsgrants/US-Pakcorridor/Pages/FAQ.aspx",
+		application:
+			"https://www.hec.gov.pk/english/scholarshipsgrants/US-Pakcorridor/Pages/How-to-Apply.aspx",
+	},
+} as const;
 
 const chinaRequirements = {
 	Bachelor: {
@@ -139,6 +162,53 @@ export function assessChecklist(
 			? "More information needed"
 			: "Meets the requirements checked here";
 	return { status, unmet, unanswered };
+}
+
+export function planHecEligibility(
+	call: HecCall,
+	checks: readonly EligibilityCheck[],
+	answers: Partial<Record<string, Answer>>,
+	closed: boolean,
+) {
+	const result = assessChecklist(checks, answers);
+	const actions: Record<string, string> = {
+		nationality: "Check calls for which your citizenship qualifies.",
+		age: "Check the provider’s calculation date and any categories listed in the criteria. Look for other calls if the limit rules you out.",
+		education:
+			"Confirm when your qualification will be complete and locate proof. If it will miss the deadline, check the next call when it opens.",
+		"other-award":
+			"Ask HEC how your current award affects this call before making any decision about that funding.",
+		division:
+			"Check how HEC treats your transcript and any equivalence. If the restriction applies, look for calls with different academic criteria.",
+		"prior-phd": "Look for funding that accepts doctorate holders.",
+		test:
+			call === "china-type-a"
+				? "Confirm which USAT or HAT sitting HEC accepts. If no accepted sitting remains, check the next call’s test calendar when it opens."
+				: "Confirm that your GRE or HAT score meets the threshold and is valid. Check test availability before the deadline or prepare for a later call.",
+		admission:
+			"Check the HEC categories and apply to an eligible university. Allow time to receive its decision before the scholarship deadline.",
+		csca: "Check the CSCA date, subject and submission requirements with the programme. If the required date has passed, check the next intake.",
+	};
+	const findings = checks.map((check) => {
+		const answer = answers[check.id];
+		return {
+			...check,
+			outcome:
+				answer === "Yes" ? "Met" : answer === "No" ? "Gap" : "To confirm",
+			next: answer === "Yes" ? undefined : actions[check.id],
+		};
+	});
+	return {
+		...result,
+		findings,
+		next: closed
+			? "The published deadline has passed. Look for a new official call before applying."
+			: result.unmet.length
+				? "Start with the gaps below. Where a condition cannot change before the deadline, shortlist a different call."
+				: result.unanswered.length
+					? "Confirm the outstanding requirements against the official criteria."
+					: "Review the full application instructions, collect the listed documents, and set your target date in the application plan.",
+	};
 }
 
 export function eligibilityFor(source: string, deadline: string | null) {

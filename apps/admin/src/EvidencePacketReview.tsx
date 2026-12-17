@@ -3,7 +3,7 @@ import { useState } from "react";
 import {
 	compareUniversityRecord,
 	readUniversityExport,
-	summarizeEvidenceText,
+	analyzeEvidenceText,
 } from "../../../packages/verification/compare";
 import {
 	evidenceFormat,
@@ -36,7 +36,7 @@ export default function EvidencePacketReview({
 	const files = packetFiles(applicantRole, path, packet);
 	const [busy, setBusy] = useState(false);
 	const [findings, setFindings] = useState<
-		{ label: string; notes: string[] }[]
+		{ label: string; notes: string[]; needsReview: boolean }[]
 	>([]);
 	const [comparison, setComparison] =
 		useState<ReturnType<typeof compareUniversityRecord>>();
@@ -54,6 +54,7 @@ export default function EvidencePacketReview({
 			const { readEvidenceText } = await import("./readEvidenceText");
 			for (const document of files) {
 				let notes: string[];
+				let needsReview = false;
 				try {
 					const { data, error } = await db.storage
 						.from(bucket)
@@ -72,15 +73,16 @@ export default function EvidencePacketReview({
 						throw new Error("The file format or size needs manual review.");
 					}
 					const text = await readEvidenceText(data, format.mime);
-					notes = summarizeEvidenceText(
+					({ notes, needsReview } = analyzeEvidenceText(
 						text,
 						packet,
 						name,
 						document.label === "Scholarship award letter"
 							? award?.scholarship
 							: undefined,
-					);
+					));
 				} catch (failure) {
+					needsReview = true;
 					notes = [
 						failure instanceof Error &&
 						[
@@ -93,7 +95,7 @@ export default function EvidencePacketReview({
 				}
 				setFindings((previous) => [
 					...previous,
-					{ label: document.label, notes },
+					{ label: document.label, notes, needsReview },
 				]);
 			}
 		} catch {
@@ -104,6 +106,19 @@ export default function EvidencePacketReview({
 			setBusy(false);
 		}
 	}
+	const hasRecordProblems =
+		comparison &&
+		(!comparison.fields.length ||
+			comparison.fields.some(({ result }) => result !== "Matches"));
+	const summary = busy
+		? `Inspecting ${findings.length} of ${files.length} documents…`
+		: !findings.length
+			? "Run Sentinel to extract and compare the evidence in this case."
+			: findings.some(({ needsReview }) => needsReview) || hasRecordProblems
+				? "Manual follow-up needed. Review the flags and contact the issuing institution if a discrepancy remains."
+				: comparison
+					? "The supplied record is consistent with the compared claims. Check the export’s source and the original files before deciding."
+					: "Document checks finished. Compare with an authorized registrar export or confirm details with the institution before deciding.";
 	return (
 		<section className="evidence-packet">
 			<h3>Sentinel evidence review</h3>
@@ -160,6 +175,9 @@ export default function EvidencePacketReview({
 			))}
 			{packet && (
 				<>
+					<p role="status">
+						<strong>Sentinel assessment</strong> {summary}
+					</p>
 					<p>
 						Sentinel reads images and the first two PDF pages on this computer.
 						Check detected differences and inspect the original documents before

@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { AppState, StyleSheet, Text, View } from "react-native";
+import {
+	AppState,
+	StyleSheet,
+	Text,
+	useWindowDimensions,
+	View,
+} from "react-native";
 import Academic from "./Academic";
 import { readOnboardingReview, type Review } from "./GuidedRegistration";
 import { getAcademicDraft, type AcademicDraft } from "./memberData";
@@ -17,6 +23,8 @@ export default function ProfileScreen({
 	openVerification,
 	openMentors,
 	openPlan,
+	openExplore,
+	openAssistant,
 	signOut,
 }: {
 	userId: string;
@@ -26,8 +34,12 @@ export default function ProfileScreen({
 	openVerification: () => void;
 	openMentors: () => void;
 	openPlan: () => void;
+	openExplore: () => void;
+	openAssistant: () => void;
 	signOut: () => void;
 }) {
+	const { width } = useWindowDimensions();
+	const split = width >= 840;
 	const [review, setReview] = useState<Review | null>();
 	const [reviewError, setReviewError] = useState(false);
 	const [academic, setAcademic] = useState<AcademicDraft | null>();
@@ -85,7 +97,7 @@ export default function ProfileScreen({
 		);
 	return (
 		<>
-			<Heading title="Profile" />
+			<Heading title="Your account" />
 			<View style={styles.identity}>
 				<View style={styles.avatar}>
 					<Text style={styles.initials}>{initials || "SB"}</Text>
@@ -102,117 +114,167 @@ export default function ProfileScreen({
 					</Text>
 				</View>
 			</View>
-			<Card>
-				<View style={styles.row}>
-					<IconTile
-						icon={
-							review?.status === "approved"
-								? "shield-checkmark"
-								: "shield-outline"
-						}
-					/>
-					<View style={styles.identityCopy}>
-						<Text style={t.rowTitle}>Verification</Text>
-						<Text accessibilityLiveRegion="polite" style={t.body}>
-							{reviewError
-								? "Couldn’t refresh verification"
-								: review === undefined
-									? "Checking status…"
-									: verification.title}
+			<View style={[styles.columns, split && styles.split]}>
+				<View style={styles.column}>
+					<Card dark>
+						<Text accessibilityRole="header" style={t.cardTitle}>
+							Available now
 						</Text>
-					</View>
+						{role === "student" ? (
+							<>
+								<Text style={t.body}>
+									Explore scholarships, check published requirements, save
+									applications, and use your plan while your evidence is being
+									reviewed.
+								</Text>
+								<Action label="Explore scholarships" onPress={openExplore} />
+								<Action
+									label="Open application plan"
+									tone="light"
+									onPress={openPlan}
+								/>
+							</>
+						) : (
+							<>
+								<Text style={t.body}>
+									Use the preparation guides and set up your mentoring
+									availability. Students can find you once your mentor
+									application is approved and you have openings.
+								</Text>
+								<Action
+									label="Open mentoring workspace"
+									onPress={openMentors}
+								/>
+							</>
+						)}
+						<Action
+							label="Open AI and playbooks"
+							tone="light"
+							onPress={openAssistant}
+						/>
+					</Card>
+					<Card>
+						<View style={styles.row}>
+							<IconTile
+								icon={
+									review?.status === "approved"
+										? "shield-checkmark"
+										: "shield-outline"
+								}
+							/>
+							<View style={styles.identityCopy}>
+								<Text style={t.rowTitle}>Verification</Text>
+								<Text accessibilityLiveRegion="polite" style={t.body}>
+									{reviewError
+										? "Couldn’t refresh verification"
+										: review === undefined
+											? "Checking status…"
+											: verification.title}
+								</Text>
+							</View>
+						</View>
+						{review !== undefined && !reviewError && (
+							<Text style={t.body}>{verification.detail}</Text>
+						)}
+						{review?.status !== "approved" && (
+							<Text style={t.body}>
+								{role === "student"
+									? "Approval and confirmed email unlock live Gemini Navigator."
+									: "Approval and confirmed email unlock live Gemini Copilot. Approval is also required for your mentor listing."}
+							</Text>
+						)}
+						<Action
+							label={
+								review === null
+									? "Start verification"
+									: /changes_requested|additional_information/.test(
+												review?.status ?? "",
+											)
+										? "Update evidence"
+										: "Open verification"
+							}
+							tone="light"
+							onPress={openVerification}
+						/>
+						{reviewError && (
+							<Action
+								label="Retry status check"
+								tone="light"
+								onPress={() => refresh((value) => value + 1)}
+							/>
+						)}
+					</Card>
 				</View>
-				{review !== undefined && !reviewError && (
-					<Text style={t.body}>{verification.detail}</Text>
-				)}
-				<Action
-					label={review === null ? "Start verification" : "Open verification"}
-					tone="light"
-					onPress={openVerification}
-				/>
-				{reviewError && (
-					<Action
-						label="Retry status check"
-						tone="light"
-						onPress={() => refresh((value) => value + 1)}
-					/>
-				)}
-			</Card>
-			{role === "student" && (
-				<>
-					<Text accessibilityRole="header" style={t.cardTitle}>
-						Academic profile
-					</Text>
-					<MenuRow
-						icon="person-outline"
-						title="Personal details"
-						detail={
-							[details?.Nationality, details?.["Country of residence"]]
-								.filter(Boolean)
-								.join(" · ") || "Nationality, residence and language"
-						}
-						onPress={() => setEdit(0)}
-					/>
-					<MenuRow
-						icon="school-outline"
-						title="Education"
-						detail={
-							[details?.University, details?.["Degree program"]]
-								.filter(Boolean)
-								.join(" · ") || "University, degree and academic record"
-						}
-						onPress={() => setEdit(1)}
-					/>
-					<MenuRow
-						icon="compass-outline"
-						title="Study goals"
-						detail={
-							[details?.["Target degree"], details?.["Destination countries"]]
-								.filter(Boolean)
-								.join(" · ") || "Study level, destinations and funding"
-						}
-						onPress={() => setEdit(2)}
-					/>
-					<MenuRow
-						icon="clipboard-outline"
-						title="Application readiness"
-						detail="CV, statement, language tests and references"
-						onPress={() => setEdit(3)}
-					/>
-					<MenuRow
-						icon="people-outline"
-						title="Mentorship preferences"
-						detail="Guidance, language and availability"
-						onPress={() => setEdit(4)}
-					/>
-					<MenuRow
-						icon="list-outline"
-						title="Application plan"
-						detail="Saved programmes and next steps"
-						onPress={openPlan}
-					/>
-				</>
-			)}
-			{role === "mentor" && (
-				<MenuRow
-					icon="calendar-outline"
-					title="Mentoring workspace"
-					detail="Availability, expertise and student requests"
-					onPress={openMentors}
-				/>
-			)}
-			<Card>
-				<Text accessibilityRole="header" style={t.cardTitle}>
-					Account
-				</Text>
-				<SupportContact />
-				<Action label="Sign out" tone="light" onPress={signOut} />
-			</Card>
+				<View style={styles.column}>
+					{role === "student" && (
+						<>
+							<Text accessibilityRole="header" style={t.cardTitle}>
+								Academic profile
+							</Text>
+							<MenuRow
+								icon="person-outline"
+								title="Personal details"
+								detail={
+									[details?.Nationality, details?.["Country of residence"]]
+										.filter(Boolean)
+										.join(" · ") || "Nationality, residence and language"
+								}
+								onPress={() => setEdit(0)}
+							/>
+							<MenuRow
+								icon="school-outline"
+								title="Education"
+								detail={
+									[details?.University, details?.["Degree program"]]
+										.filter(Boolean)
+										.join(" · ") || "University, degree and academic record"
+								}
+								onPress={() => setEdit(1)}
+							/>
+							<MenuRow
+								icon="compass-outline"
+								title="Study goals"
+								detail={
+									[
+										details?.["Target degree"],
+										details?.["Destination countries"],
+									]
+										.filter(Boolean)
+										.join(" · ") || "Study level, destinations and funding"
+								}
+								onPress={() => setEdit(2)}
+							/>
+							<MenuRow
+								icon="clipboard-outline"
+								title="Application readiness"
+								detail="CV, statement, language tests and references"
+								onPress={() => setEdit(3)}
+							/>
+							<MenuRow
+								icon="people-outline"
+								title="Mentorship preferences"
+								detail="Guidance, language and availability"
+								onPress={() => setEdit(4)}
+							/>
+						</>
+					)}
+					<Card>
+						<Text accessibilityRole="header" style={t.cardTitle}>
+							Account
+						</Text>
+						<SupportContact />
+						<Action label="Sign out" tone="light" onPress={signOut} />
+					</Card>
+				</View>
+			</View>
 		</>
 	);
 }
 
 const styles = StyleSheet.create({
+	columns: { gap: 16 },
+	split: { flexDirection: "row", alignItems: "flex-start" },
+	column: { flex: 1, minWidth: 0, gap: 12 },
 	identity: {
 		backgroundColor: color.darkPanel,
 		borderColor: color.darkLine,

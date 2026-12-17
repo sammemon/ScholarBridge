@@ -174,7 +174,7 @@ export default function Scholarships({
 		id: string,
 		next: Partial<Pick<Application, "status" | "target_date">> | null,
 	) {
-		if (!db || busy) return;
+		if (!db || busy) return false;
 		setBusy(true);
 		setMessage("");
 		try {
@@ -214,8 +214,10 @@ export default function Scholarships({
 				}
 			}
 			setEditor(undefined);
+			return true;
 		} catch {
 			setMessage("Couldn’t update your plan. Please try again.");
+			return false;
 		} finally {
 			setBusy(false);
 		}
@@ -408,7 +410,29 @@ export default function Scholarships({
 								<Text style={t.eyebrow}>
 									Source checked {shortDate(scholarship.checked_on)}
 								</Text>
-								{rule && <Eligibility rule={rule} />}
+								{rule && (
+									<Eligibility
+										rule={rule}
+										scholarship={scholarship.title}
+										closed={
+											!!scholarship.deadline && scholarship.deadline < dateKey
+										}
+										nextStep={
+											openApplication
+												? {
+														label: application
+															? "Open my application plan"
+															: "Save and start an application plan",
+														busy,
+														run: async () => {
+															if (application || (await change(id, {})))
+																openApplication(id);
+														},
+													}
+												: undefined
+										}
+									/>
+								)}
 							</>
 						)}
 						{plan && application && (
@@ -425,15 +449,27 @@ export default function Scholarships({
 									}
 								/>
 								{workspace === id && (
-									<ApplicationChecklist
-										completed={application.preparation_checklist ?? []}
-										busy={busy}
-										change={(step, done) =>
-											void updateChecklist(id, step, done)
-										}
-										openMentors={openMentors}
-										rule={rule}
-									/>
+									<>
+										<ApplicationChecklist
+											completed={application.preparation_checklist ?? []}
+											busy={busy}
+											change={(step, done) =>
+												void updateChecklist(id, step, done)
+											}
+											openMentors={openMentors}
+											rule={rule}
+										/>
+										{rule && (
+											<Eligibility
+												rule={rule}
+												scholarship={scholarship?.title}
+												closed={
+													!!scholarship?.deadline &&
+													scholarship.deadline < dateKey
+												}
+											/>
+										)}
+									</>
 								)}
 								<View style={t.row}>
 									{stages.map(([value, label]) => (

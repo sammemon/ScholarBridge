@@ -82,7 +82,7 @@ function Review({ session }: { session: Session }) {
 	return (
 		<>
 			<header>
-				<h1>Mentor verification</h1>
+				<h1>ScholarBridge Administration</h1>
 				<button type="button" onClick={() => db!.auth.signOut()}>
 					Sign out
 				</button>
@@ -93,6 +93,7 @@ function Review({ session }: { session: Session }) {
 				<>
 					<Operations db={db!} />
 					<StudentEvidence db={db!} />
+					<h2 id="mentor-review">Mentor verification</h2>
 					<button type="button" onClick={() => setRevision((v) => v + 1)}>
 						Refresh cases
 					</button>

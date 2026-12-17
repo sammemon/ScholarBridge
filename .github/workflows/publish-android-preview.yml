@@ -53,6 +53,8 @@ jobs:
 
           Profile now shows verification and separates academic settings. Mentors has a searchable directory and request workspace. Explore adds catalogue filters and new guides, and AI includes guided playbooks available while verification is pending.
 
+          Students can open the workspace before document verification. Supported eligibility checks explain each result with official sources and save suggested preparation actions. The admin dashboard links to Sentinel’s document review console.
+
           This preview uses a development signing key.
           EOF
 

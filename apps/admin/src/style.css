@@ -81,6 +81,28 @@ button:disabled {
 	margin-top: 0;
 	color: #135c56;
 }
+.sentinel-console {
+	padding: 24px;
+	margin: 20px 0;
+	border-radius: 18px;
+	background: #123735;
+	color: #eff9f6;
+}
+.sentinel-console h2 {
+	margin-top: 0;
+}
+.sentinel-console nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+.sentinel-console a {
+	padding: 10px 14px;
+	border-radius: 8px;
+	background: #def4ec;
+	color: #12433b;
+	font-weight: 650;
+}
 .evidence-packet > div {
 	padding: 8px 0;
 	border-bottom: 1px solid #cfdbd8;

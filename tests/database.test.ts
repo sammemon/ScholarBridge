@@ -50,6 +50,19 @@ it("keeps identity and academic drafts private", async () => {
 	expect((await db.query("select * from academic_profiles")).rows).toEqual([]);
 	await expect(db.exec("update profiles set role='admin'")).rejects.toThrow();
 });
+it("saves eligibility preparation actions once per student without requiring evidence approval", async () => {
+	const actions = ["Fixture call · Confirm transcript dates", "Fixture call · Confirm test validity"];
+	const save = () => db.query("select save_eligibility_preparation_actions($1) added", [actions]);
+	await login(student);
+	expect((await save()).rows).toEqual([{ added: 2 }]);
+	expect((await save()).rows).toEqual([{ added: 0 }]);
+	await db.query("delete from preparation_tasks where title = any($1)", [actions]);
+	await login(other);
+	expect((await save()).rows).toEqual([{ added: 2 }]);
+	await db.query("delete from preparation_tasks where title = any($1)", [actions]);
+	await login(mentor);
+	await expect(save()).rejects.toThrow(/Sign in as a student/);
+});
 it("requires human approval, limits capacity and isolates conversations", async () => {
 	await login(mentor);
 	await db.query("insert into storage.objects values('mentor-evidence',$1)", [

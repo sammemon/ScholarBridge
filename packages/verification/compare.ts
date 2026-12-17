@@ -127,8 +127,20 @@ export function summarizeEvidenceText(
 	fullName?: string,
 	scholarship?: string,
 ) {
+	return analyzeEvidenceText(raw, packet, fullName, scholarship).notes;
+}
+
+export function analyzeEvidenceText(
+	raw: string,
+	packet: EvidencePacket,
+	fullName?: string,
+	scholarship?: string,
+) {
 	if (!raw.trim())
-		return ["No readable text was extracted. Inspect the document manually."];
+		return {
+			notes: ["No readable text was extracted. Inspect the document manually."],
+			needsReview: true,
+		};
 	const text = normalized(raw);
 	const compact = text.replaceAll(" ", "");
 	const checks = [
@@ -141,11 +153,11 @@ export function summarizeEvidenceText(
 		([label, found]) =>
 			`${label}: ${found ? "located in extracted text" : "not located in extracted text"}.`,
 	);
-	if (
+	let needsReview =
 		/\b(?:fee receipt|payment receipt|tuition receipt|bank challan|fee challan)\b/.test(
 			text,
-		)
-	)
+		);
+	if (needsReview)
 		findings.push(
 			"The text mentions a fee or payment receipt. Confirm the file is the required document type.",
 		);
@@ -162,10 +174,13 @@ export function summarizeEvidenceText(
 		],
 	] as const) {
 		const score = raw.match(pattern)?.[1];
-		if (claim != null && score)
+		if (claim != null && score) {
+			const matches = parseGrade(score) === claim;
+			needsReview ||= !matches;
 			findings.push(
-				`${label}: ${parseGrade(score) === claim ? "matches the declared value" : "differs from the declared value"}.`,
+				`${label}: ${matches ? "matches the declared value" : "differs from the declared value"}.`,
 			);
+		}
 	}
-	return findings;
+	return { notes: findings, needsReview };
 }

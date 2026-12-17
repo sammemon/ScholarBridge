@@ -14,9 +14,7 @@ import Scholarships from "../src/Scholarships";
 import AssignedTasks from "../src/AssignedTasks";
 import Workspace from "../src/Workspace";
 import Demo from "../src/Demo";
-import GuidedRegistration, {
-	readOnboardingReview,
-} from "../src/GuidedRegistration";
+import GuidedRegistration from "../src/GuidedRegistration";
 import Welcome from "../src/Welcome";
 import SupportContact from "../src/SupportContact";
 import {
@@ -72,26 +70,6 @@ function Member({
 		};
 	}, [session.user.id, retry]);
 	const role = profile?.role;
-	const guided = session.user.user_metadata?.guided_onboarding === true;
-	useEffect(() => {
-		if (adminOnly || !guided || (role !== "student" && role !== "mentor"))
-			return;
-		let active = true;
-		readOnboardingReview(role, session.user.id).then(
-			(review) => {
-				if (active && !review) setOnboarding(true);
-			},
-			() => {
-				if (active)
-					setMessage(
-						"Verification is temporarily unavailable. You can retry from Profile.",
-					);
-			},
-		);
-		return () => {
-			active = false;
-		};
-	}, [adminOnly, guided, role, session.user.id]);
 	const choices =
 		role === "student"
 			? ["Scholarships", "Resources", "Community"]
@@ -161,6 +139,7 @@ function Member({
 		<Shell
 			tab={tab}
 			change={setTab}
+			wide={tab === "Profile" && (role === "student" || role === "mentor")}
 			navigation={
 				role === "student" || role === "mentor" ? memberTabs : undefined
 			}
@@ -328,6 +307,8 @@ function Member({
 							openVerification={() => setOnboarding(true)}
 							openPlan={() => open("Plan")}
 							openMentors={() => open("Mentors")}
+							openExplore={() => openScholarships()}
+							openAssistant={() => open("AI")}
 							signOut={() =>
 								void db?.auth
 									.signOut()
