@@ -111,13 +111,31 @@ async function checkCredentialSetup(browser, mode) {
 
 await server.listen();
 let browser;
+function academicRecordPdf() {
+  const stream = 'BT /F1 16 Tf 40 730 Td (Sample Student - Fixture University) Tj 0 -24 Td (SB-001 SGPA 3.20 CGPA 3.60) Tj ET';
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = objects.map((object, index) => {
+    const offset = pdf.length;
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+    return `${String(offset).padStart(10, '0')} 00000 n \n`;
+  });
+  return Buffer.from(`${pdf}xref\n0 6\n0000000000 65535 f \n${offsets.join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${pdf.length}\n%%EOF\n`);
+}
+
 try {
   browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' });
   for (const role of ['student', 'admin']) {
     const page = await browser.newPage();
     const id = '00000000-0000-4000-8000-000000000001';
     const application = {user_id:id, scholarship:'Test award', biography:'Verification fixture', evidence_path:id+'/test.pdf', status:'submitted'};
-    const packet = { ...application, user_id:'00000000-0000-4000-8000-000000000002', scholarship:'Structured award', evidence_path:id+'/award.png', profiles:{full_name:'Sample Student'}, verification_packet:{institution:'Fixture University',student_number:'SB-001',term:'Fall 2026',grade_status:'reported',sgpa:3.2,cgpa:3.6,scale:4,identity_path:id+'/identity.png',record_path:id+'/record.png'} };
+    const packet = { ...application, user_id:'00000000-0000-4000-8000-000000000002', scholarship:'Structured award', evidence_path:id+'/award.png', profiles:{full_name:'Sample Student'}, verification_packet:{institution:'Fixture University',student_number:'SB-001',term:'Fall 2026',grade_status:'reported',sgpa:3.2,cgpa:3.6,scale:4,identity_path:id+'/identity.png',record_path:id+'/record.pdf'} };
     const png = Buffer.from(await page.evaluate(() => {
       const canvas=document.createElement('canvas');canvas.width=1100;canvas.height=540;
       const context=canvas.getContext('2d');context.fillStyle='white';context.fillRect(0,0,1100,540);
@@ -137,6 +155,7 @@ try {
         return route.fulfill({status:200,contentType:'application/pdf',body:evidenceReads===1?'wrong format':'%PDF-1.7\nfixture'});
       }
       if(path.startsWith('/storage/v1/object/') && path.endsWith('.png')) return route.fulfill({status:200,contentType:'image/png',body:png});
+      if(path.startsWith('/storage/v1/object/') && path.endsWith('/record.pdf')) return route.fulfill({status:200,contentType:'application/pdf',body:academicRecordPdf()});
       let data=[];
       if(path==='/auth/v1/token') data={access_token:token,refresh_token:'fixture',token_type:'bearer',expires_in:3600,expires_at:expires,user:{id,aud:'authenticated',role:'authenticated',email:'test@example.invalid',app_metadata:{},user_metadata:{},created_at:new Date().toISOString()}};
       if(path.endsWith('/profiles') && request.method()==='GET') data={role,full_name:'Test reviewer'};
@@ -165,7 +184,10 @@ try {
       assert.equal(await legacy.getByRole('button',{name:'Approve',exact:true}).isEnabled(),false);
       await structured.getByRole('button',{name:'Analyze uploaded evidence',exact:true}).click();
       try {
-        await structured.getByText('Cumulative GPA: matches the declared value.',{exact:true}).first().waitFor({timeout:60000});
+        for (const label of ['University student ID', 'Official academic record']) {
+          const findings = structured.locator('div[aria-live="polite"]').filter({has:page.getByText(label,{exact:true})});
+          await findings.getByText('Cumulative GPA: matches the declared value.',{exact:true}).waitFor({timeout:60000});
+        }
       } catch (error) {
         throw new Error(await structured.locator('.evidence-packet').innerText(), {cause:error});
       }
@@ -184,5 +206,5 @@ try {
   }
   await checkCredentialSetup(browser, 'activation');
   await checkCredentialSetup(browser, 'recovery');
-  console.log('Browser checks passed: student access denied, administrator review, activation, and password recovery.');
+  console.log('Browser checks passed: role access, image and PDF evidence, registrar comparison, administrator review, activation, and password recovery.');
 } finally { await browser?.close(); await server.close(); }

@@ -8,13 +8,19 @@ export async function readEvidenceText(file: Blob, mime: string) {
 		if (!worker) {
 			const base = new URL(import.meta.env.BASE_URL, document.baseURI);
 			const langPath = new URL("assets/ocr", base).href;
-			worker = await createWorker("eng", OEM.LSTM_ONLY, {
-				workerPath,
-				corePath,
-				langPath,
-				workerBlobURL: false,
-				cacheMethod: "none",
-			});
+			worker = await new Promise<Awaited<ReturnType<typeof createWorker>>>(
+				(resolve, reject) => {
+					createWorker("eng", OEM.LSTM_ONLY, {
+						workerPath,
+						corePath,
+						langPath,
+						gzip: false,
+						workerBlobURL: false,
+						cacheMethod: "none",
+						errorHandler: reject,
+					}).then(resolve, reject);
+				},
+			);
 			await worker.setParameters({
 				tessedit_pageseg_mode: PSM.SPARSE_TEXT,
 				user_defined_dpi: "200",
