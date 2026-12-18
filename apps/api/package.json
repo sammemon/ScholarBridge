@@ -6,7 +6,7 @@
 		"dev": "tsx watch src/server.ts",
 		"build": "tsc",
 		"typecheck": "tsc --noEmit",
-		"start": "node dist/server.js"
+		"start": "node dist/apps/api/src/server.js"
 	},
 	"dependencies": {
 		"express": "^5.1.0",

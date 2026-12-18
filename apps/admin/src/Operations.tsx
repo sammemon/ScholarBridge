@@ -59,6 +59,7 @@ export default function Operations({ db }: { db: SupabaseClient }) {
 		<section>
 			<h2>Platform overview</h2>
 			<Sentinel
+				db={db}
 				students={counts["Student reviews"]}
 				mentors={counts["Mentor reviews"]}
 			/>

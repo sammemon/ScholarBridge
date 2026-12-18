@@ -174,3 +174,8 @@ Implemented provider-independent AI access checks, redacted JSON Express errors 
 Remaining release gates include hosted approved-role pilot sessions, reachable dependency advisory remediation, device validation and production signing. The next core workflow work is persistent eligibility history, participant messaging reliability and a notification inbox. Use the audit matrix for dependencies and evaluation limits.
 
 All 44 automated tests, workspace typechecking, lint error checks, and the browser fixtures passed. The V2 preview APK was built from `6c7d86f` and uploaded as [an arm64 Actions artifact](https://github.com/sammemon/ScholarBridge/actions/runs/50332300816/artifacts/17244225414). CI verified the packaged arm64 React library. ADB detected no connected phone. The dependency audit reported 20 moderate and 7 high entries.
+# ScholarMind foundation · 18 December 2026
+
+The ScholarMind branch adds a three-role gateway that uses signed-in Supabase reads, the shared eligibility and mentor matching engines, explicit preparation saves, and metadata-only execution logs. The admin console retains its local evidence analysis. No database migration was needed.
+
+All 48 automated tests passed, including role boundaries, source-grounded Erasmus and HEC checks, scoped mentor workloads, private data minimization and unavailable tools. Typechecking, lint, API and dashboard builds, Edge packaging and browser fixtures passed. A signed-in preview using the local gateway and hosted Supabase returned live catalogue entries and the expected Erasmus degree result.

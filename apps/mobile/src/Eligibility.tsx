@@ -316,7 +316,7 @@ function HecEligibility({
 	);
 }
 
-function SaveActions({
+export function SaveActions({
 	scholarship,
 	steps,
 }: {

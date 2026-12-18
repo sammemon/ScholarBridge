@@ -1,5 +1,7 @@
 # Scholarship eligibility
 
+ScholarMind uses these same rules on confirmed published records. Erasmus uses explicit qualification and graduation timing, and selected HEC calls accept explicit requirement answers. Questions requiring official confirmation remain unresolved.
+
 The deterministic engine in `packages/matching-engine/eligibility.ts` maps supported programmes to maintained official requirements. The HEC checks are bound to the recorded source and exact call deadline. Erasmus checks the degree condition at programme-family level and directs the student to the individual consortium.
 
 Answers stay in the current screen. HEC checks distinguish met requirements, gaps and items to confirm. Gap guidance links back to official criteria. Students can explicitly save recommended actions to their preparation list. The application tracker uses the signed-in student’s ownership and the database deduplicates retried actions.

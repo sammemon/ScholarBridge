@@ -30,6 +30,8 @@ Run `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build`. An Exp
 
 Start with the [V2 feature audit](docs/FEATURE_AUDIT.md) for evidence, incomplete features, and pilot blockers. Also see [progress](docs/PROGRESS.md), [known issues](docs/KNOWN_ISSUES.md), [architecture](docs/ARCHITECTURE.md), [requirements](docs/REQUIREMENTS.md), and [deployment](docs/DEPLOYMENT.md).
 
+The [ScholarMind workspace](docs/AGENT_WORKFLOWS.md) connects eligibility and mentor matching, mentor workload, and administrative queues to role-scoped tools. The [AI architecture](docs/AI_ARCHITECTURE.md) explains how it fits alongside live guidance.
+
 ## Project page and pilot
 
 Run `npm run dev -w @scholarbridge/web` to open the public project page. See the [rendered project page](docs/screenshots/project-page.png), [pilot worksheet](docs/PILOT_PROTOCOL.md), and [device checks](docs/DEVICE_CHECKS.md).

@@ -8,6 +8,7 @@ import AdminDashboard from "../src/AdminDashboard";
 import AccountChoice, { type AccountEntry } from "../src/AccountChoice";
 import ProfileScreen from "../src/ProfileScreen";
 import AssistantPanel from "../src/AssistantPanel";
+import ScholarMindWorkspace from "../src/ScholarMindWorkspace";
 import GuidancePlaybooks from "../src/GuidancePlaybooks";
 import Explore from "../src/Explore";
 import Scholarships from "../src/Scholarships";
@@ -266,6 +267,11 @@ function Member({
 										: "Mentor guidance"
 								}
 								summary="Prepare your next steps using guidance grounded in published scholarship sources."
+							/>
+							<ScholarMindWorkspace
+								token={session.access_token}
+								student={role === "student"}
+								openExplore={openScholarships}
 							/>
 							<AssistantPanel
 								token={session.access_token}

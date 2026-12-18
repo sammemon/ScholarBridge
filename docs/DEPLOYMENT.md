@@ -12,7 +12,7 @@ Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` as GitHub Act
 
 ## Express on Supabase Edge Functions
 
-The connected project's API base URL is `https://oolasmtbyljpkcdcmxkh.supabase.co/functions/v1/scholarbridge-api`. Run `node scripts/package-edge-api.mjs` from the repo root to prepare the four deployment files. The package reuses the Express application and the npm lockfile. Deploy the files as the `scholarbridge-api` Edge Function with `index.ts` as the entrypoint and `deno.json` as the import map. Express verifies the user token on all `/v1` routes and uses that token for database access. Supabase supplies the project URL and legacy public key to the function.
+The connected project's API base URL is `https://oolasmtbyljpkcdcmxkh.supabase.co/functions/v1/scholarbridge-api`. Run `node scripts/package-edge-api.mjs` from the repo root to prepare the deployment files. The package reuses the Express application and the npm lockfile. Deploy the files as the `scholarbridge-api` Edge Function with `index.ts` as the entrypoint and `deno.json` as the import map. Express verifies the user token on all `/v1` routes and uses that token for database access. Supabase supplies the project URL and legacy public key to the function.
 
 Store `AI_PROVIDER`, `AI_MODEL`, and `AI_API_KEY` in Supabase Edge Function secrets. If a custom OpenAI-compatible provider requires an API base URL, also set `AI_BASE_URL`. Verify `GET /health`, `GET /ready`, and a real signed-in AI request before distributing a build with AI enabled.
 

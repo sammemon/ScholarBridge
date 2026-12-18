@@ -1,5 +1,15 @@
 # AI tool and action inventory
 
+| Workspace tool | Validated result | Permission |
+| --- | --- | --- |
+| Academic preferences | Profile field map, internal to the workflow | Student, owner only |
+| Published catalogue | Up to twelve programme records with HTTPS sources | Student |
+| Verified mentor directory | Up to sixty validated directory entries | Student |
+| Mentor workload | Nonnegative counts of assigned pending and active cases | Approved mentor, caller-scoped |
+| Verification queue | Nonnegative aggregate counts | Administrator |
+
+The workspace executes up to three tools with one ten-second deadline. Scope is derived from the caller. Tool errors become unavailable statuses, and the audit event excludes the underlying records.
+
 The current assistant is source-grounded with one explicit approval action. The provider returns bounded guidance and proposed task titles. It does not dispatch application tools. The authenticated application owns all database calls.
 
 | Operation | Input and output | Authorization | Approval and audit |

@@ -1,4 +1,5 @@
 import { assistant, assistantConfigured } from "./assistant";
+import { scholarMindRouter } from "./scholarMind";
 import { randomUUID } from "node:crypto";
 import express, { type ErrorRequestHandler } from "express";
 import cors from "cors";
@@ -79,6 +80,7 @@ export function createApp(env: NodeJS.ProcessEnv = process.env) {
 		};
 		next();
 	});
+	app.use("/v1/assistant/workspace", scholarMindRouter());
 	app.use("/v1/assistant", assistant(env));
 	app.get("/v1/me", (_req, res) => {
 		res.json(res.locals.profile);

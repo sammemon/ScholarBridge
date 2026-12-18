@@ -232,6 +232,54 @@ try {
 	await page
 		.getByText("Destination · More information needed", { exact: true })
 		.waitFor();
+	if (process.env.SCHOLARMIND_UI_FIXTURE === "1") {
+		await page.route(
+			"https://scholarmind-fixture.invalid/**",
+			async (route) => {
+				if (route.request().method() === "OPTIONS")
+					return route.fulfill({ status: 204, headers });
+				if (new URL(route.request().url()).pathname.endsWith("/options"))
+					return route.fulfill({
+						headers,
+						json: {
+							mode: "unavailable",
+							message: "Live guidance unavailable in the fixture.",
+						},
+					});
+				assert.deepEqual(route.request().postDataJSON(), {
+					intent: "student-plan",
+				});
+				assert.equal(
+					route.request().headers().authorization,
+					`Bearer ${token}`,
+				);
+				return route.fulfill({
+					headers,
+					json: {
+						id: "fixture",
+						summary: "Fixture workspace summary",
+						steps: [{ name: "catalogue", status: "completed" }],
+						cards: [
+							{
+								title: scholarship.title,
+								description: "Fixture criterion",
+								programmeId: award,
+								source: scholarship.source,
+							},
+						],
+					},
+				});
+			},
+		);
+		await page.getByRole("tab", { name: "AI", exact: true }).click();
+		await button("Build my scholarship brief").click();
+		await page
+			.getByText("Published scholarship sources · completed", { exact: true })
+			.waitFor();
+		await page.getByText("Fixture criterion", { exact: true }).waitFor();
+		await button("Open in Explore").click();
+		await page.getByText(scholarship.title, { exact: true }).first().waitFor();
+	}
 	console.log(
 		"Student access, scholarship comparison, scenario isolation, saved actions and mentor explanations passed.",
 	);
