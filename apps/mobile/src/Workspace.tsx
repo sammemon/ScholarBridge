@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import {
 	rank,
+	readTraits,
 	type Traits,
 	weights,
 	type Factor,
@@ -32,6 +33,15 @@ const guidance: Record<Factor, string> = {
 	assistance: "Guidance needed",
 	availability: "Availability",
 	language: "Communication language",
+};
+const factorLabels: Record<Factor, string> = {
+	scholarship: "Scholarship experience",
+	field: "Academic field",
+	country: "Destination",
+	degree: "Degree level",
+	assistance: "Guidance",
+	availability: "Availability",
+	language: "Language",
 };
 const words = (v: string = "") =>
 	v
@@ -78,6 +88,7 @@ export default function Workspace({
 	const [tasks, setTasks] = useState<Task[]>([]);
 	const [assignmentCase, setAssignmentCase] = useState("");
 	const [reviewCase, setReviewCase] = useState("");
+	const [matchDetails, setMatchDetails] = useState("");
 	const [view, setView] = useState<"directory" | "cases">(
 		role === "student" ? "directory" : "cases",
 	);
@@ -107,7 +118,12 @@ export default function Workspace({
 							.maybeSingle(),
 					);
 					if (live) {
-						setOffers(items || []);
+						setOffers(
+							(items || []).map((item) => ({
+								...item,
+								traits: readTraits(item.traits),
+							})),
+						);
 						setPrefs(
 							Object.fromEntries(
 								Object.entries(guidance).map(([k, f]) => [
@@ -134,7 +150,7 @@ export default function Workspace({
 						setCapacity(String(offer.capacity));
 						setTraits(
 							Object.fromEntries(
-								Object.entries(offer.traits).map(([k, v]) => [
+								Object.entries(readTraits(offer.traits)).map(([k, v]) => [
 									k,
 									Array.isArray(v) ? v.join(", ") : "",
 								]),
@@ -411,8 +427,46 @@ export default function Workspace({
 													{o.traits.assistance.join(" · ")}
 												</Text>
 											) : null}
-											{m.breakdown.some((factor) => factor.points > 0) && (
-												<Text style={t.body}>{m.score}% preference match</Text>
+											<Text style={t.body}>
+												{m.breakdown.some((factor) => !factor.missing)
+													? `${m.score} of 100 preference points`
+													: "Compatibility details are incomplete."}
+											</Text>
+											<Text style={t.body}>
+												{o.capacity - o.active}{" "}
+												{o.capacity - o.active === 1 ? "place" : "places"}{" "}
+												available
+											</Text>
+											<Action
+												label={
+													matchDetails === m.id
+														? "Hide match details"
+														: "Why this mentor?"
+												}
+												tone="light"
+												onPress={() =>
+													setMatchDetails(matchDetails === m.id ? "" : m.id)
+												}
+											/>
+											{matchDetails === m.id && (
+												<View style={{ gap: 5 }}>
+													{m.breakdown.map(
+														({ factor, weight, points, matches, missing }) => (
+															<Text key={factor} style={t.body}>
+																{factorLabels[factor]} ·{" "}
+																{missing
+																	? "More information needed"
+																	: matches.length
+																		? `${Number(points.toFixed(1))}/${weight} · ${matches.join(", ")}`
+																		: `0/${weight} · No stated overlap`}
+															</Text>
+														),
+													)}
+													<Text style={t.body}>
+														Points compare listed preferences and expertise.
+														Available places can change before acceptance.
+													</Text>
+												</View>
 											)}
 											{requestFor === m.id ? (
 												<>

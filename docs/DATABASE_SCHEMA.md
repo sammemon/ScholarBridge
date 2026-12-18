@@ -16,3 +16,6 @@ erDiagram
 ```
 
 Scholarships store dated source records. Storage objects hold private evidence under the submitting mentor's UUID. Migrations define the authoritative column constraints and grants.
+# V2 stabilization baseline
+
+The initial V2 branch uses existing `academic_profiles`, `scholarships`, `mentor_offers`, verification rows and AI sessions. Scholarship comparison and what-if answers live in the active screen. No schema change is required for this milestone. See the [feature audit](FEATURE_AUDIT.md) for pending data design and hosted policy coverage.

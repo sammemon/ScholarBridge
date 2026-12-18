@@ -34,6 +34,15 @@ const scholarship = {
 	source:
 		"https://www.hec.gov.pk/english/scholarshipsgrants/lao/CGSP/Pages/default.aspx",
 };
+const secondScholarship = {
+	...scholarship,
+	id: "00000000-0000-4000-8000-000000000003",
+	title: "Fixture European fellowship",
+	country: "Germany",
+	deadline: null,
+	funding: null,
+	source: "https://example.invalid/fellowship",
+};
 
 try {
 	const page = await browser.newPage({
@@ -76,7 +85,24 @@ try {
 				json = { role: "student", full_name: "Fixture Student" };
 				break;
 			case "/rest/v1/academic_profiles":
-				json = { details: {}, step: 0, complete: false };
+				json = {
+					details: { "Communication language": "Urdu" },
+					step: 0,
+					complete: false,
+				};
+				break;
+			case "/rest/v1/rpc/mentor_directory":
+				json = [
+					{
+						id: "00000000-0000-4000-8000-000000000004",
+						full_name: "Fixture Mentor",
+						biography: "Fixture for preference testing",
+						scholarship: "Fixture award",
+						traits: { language: ["Urdu"] },
+						capacity: 2,
+						active: 1,
+					},
+				];
 				break;
 			case "/rest/v1/student_verifications":
 				return route.fulfill({
@@ -86,7 +112,7 @@ try {
 					headers,
 				});
 			case "/rest/v1/scholarships":
-				json = [scholarship];
+				json = [scholarship, secondScholarship];
 				break;
 			case "/rest/v1/scholarship_applications":
 				if (request.method() === "POST") saved = true;
@@ -128,11 +154,28 @@ try {
 	await page.getByRole("tab", { name: "Profile", exact: true }).click();
 	await page.getByText("Available now", { exact: true }).waitFor();
 	await button("Start verification").waitFor();
+	await page
+		.getByText("0% of core profile details recorded", { exact: true })
+		.waitFor();
 	if (process.env.SCHOLARBRIDGE_PROFILE_SCREENSHOT)
 		await page.screenshot({
 			path: process.env.SCHOLARBRIDGE_PROFILE_SCREENSHOT,
 		});
 	await button("Explore scholarships").click();
+	const comparisonButtons = page.getByRole("button", {
+		name: "Add to comparison",
+		exact: true,
+	});
+	await comparisonButtons.first().click();
+	await comparisonButtons.first().click();
+	await button("Compare selected programmes (2/3)").click();
+	await page
+		.getByRole("heading", { name: "Compare scholarships", exact: true })
+		.waitFor();
+	await page
+		.getByText("Fixture European fellowship · Germany", { exact: true })
+		.waitFor();
+	await button("Close comparison").click();
 	await button("Check my eligibility").click();
 	await page.getByRole("radio", { name: "Master", exact: true }).click();
 	await page
@@ -154,6 +197,17 @@ try {
 		.waitFor();
 	await button("Show why requirements are met").click();
 	await page.getByText(/HEC restricts this call/).waitFor();
+	await button("Try a what-if scenario").click();
+	await page
+		.getByRole("radiogroup", { name: /Will you have completed/ })
+		.getByRole("radio", { name: "Yes", exact: true })
+		.click();
+	await page
+		.getByRole("heading", { name: "More information needed", exact: true })
+		.waitFor();
+	assert.equal(await button("Save next actions").count(), 0);
+	await button("Return to original answers").click();
+	await result.waitFor();
 	await button("Save next actions").click();
 	await page
 		.getByText("Next actions saved to your Preparation list.", { exact: true })
@@ -171,8 +225,15 @@ try {
 		.getByRole("heading", { name: "Application checklist", exact: true })
 		.waitFor();
 	await page.getByText(tasks[0].title, { exact: true }).waitFor();
+	await page.getByRole("tab", { name: "Mentors", exact: true }).click();
+	await page.getByText("1 place available", { exact: true }).waitFor();
+	await button("Why this mentor?").click();
+	await page.getByText("Language · 5/5 · urdu", { exact: true }).waitFor();
+	await page
+		.getByText("Destination · More information needed", { exact: true })
+		.waitFor();
 	console.log(
-		"Unverified student access, eligibility findings and saved preparation actions passed.",
+		"Student access, scholarship comparison, scenario isolation, saved actions and mentor explanations passed.",
 	);
 } finally {
 	await browser.close();

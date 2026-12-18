@@ -4,3 +4,6 @@ GET /health returns process liveness. All /v1 routes require Authorization: Bear
 
 Mobile and dashboard also use Supabase PostgREST and Storage under RLS. mentor_directory lists available verified profiles. request_mentorship accepts mentor, goal_text and duration_weeks. change_mentorship accepts case_id and decision. approve_task accepts session_key and zero-based task_index. Each privileged function derives the caller from the JWT.
 
+# V2 API boundary notes
+
+Every Express response includes a generated `X-Request-ID`. Malformed JSON returns a short JSON error with HTTP 400, and bodies that exceed the API size limit return HTTP 413. Confirmed student and mentor email and current verification are required in all live provider modes. `/v1/assistant/options` communicates unavailable access, and a denied `POST /v1/assistant` returns HTTP 403 without contacting the provider.

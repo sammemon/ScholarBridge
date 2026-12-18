@@ -32,3 +32,19 @@ it("reports unavailable authentication without credentials", async () => {
 		.set("Authorization", "Bearer example")
 		.expect(503);
 });
+it("returns a fresh request ID and safe JSON for malformed and oversized bodies", async () => {
+	const api = request(createApp({}));
+	const malformed = await api
+		.post("/v1/assistant")
+		.type("json")
+		.send('{"private":"fixture",')
+		.expect(400, { error: "Request body is not valid JSON." });
+	const oversized = await api
+		.post("/v1/assistant")
+		.send({ fixture: "x".repeat(42000) })
+		.expect(413, { error: "Request body exceeds the allowed size." });
+	expect(malformed.headers["x-request-id"]).toMatch(/^[a-f0-9-]{36}$/);
+	expect(oversized.headers["x-request-id"]).not.toBe(
+		malformed.headers["x-request-id"],
+	);
+});

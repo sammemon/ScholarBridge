@@ -143,6 +143,10 @@ function HecEligibility({
 	const [open, setOpen] = useState(false);
 	const [level, setLevel] = useState<ProgrammeLevel>();
 	const [answers, setAnswers] = useState<Partial<Record<string, Answer>>>({});
+	const [baseline, setBaseline] = useState<{
+		level: ProgrammeLevel | undefined;
+		answers: Partial<Record<string, Answer>>;
+	}>();
 	const [showMet, setShowMet] = useState(false);
 	const checks = china
 		? level
@@ -150,6 +154,16 @@ function HecEligibility({
 			: []
 		: knowledgeCorridorChecks;
 	const outcome = planHecEligibility(call, checks, answers, closed);
+	const baselineOutcome =
+		baseline &&
+		planHecEligibility(
+			call,
+			china && baseline.level
+				? chinaTypeAChecks(baseline.level)
+				: knowledgeCorridorChecks,
+			baseline.answers,
+			closed,
+		);
 	const source = officialEligibility[call];
 	const answered = Object.values(answers).some(
 		(answer) => answer !== undefined,
@@ -158,12 +172,22 @@ function HecEligibility({
 		next && answers[id] ? [next] : [],
 	);
 	const nextActions = closed || !gapSteps.length ? [outcome.next] : gapSteps;
+	function exitScenario() {
+		if (!baseline) return;
+		setLevel(baseline.level);
+		setAnswers(baseline.answers);
+		setShowMet(false);
+		setBaseline(undefined);
+	}
 	return (
 		<>
 			<Action
 				label={open ? "Close eligibility check" : "Check my eligibility"}
 				tone="light"
-				onPress={() => setOpen(!open)}
+				onPress={() => {
+					if (open) exitScenario();
+					setOpen(!open);
+				}}
 			/>
 			{open && (
 				<View style={{ gap: 13 }}>
@@ -172,6 +196,31 @@ function HecEligibility({
 						{china ? "the 2027–28 Type A call" : "the Fall 2027 PhD call"}. Your
 						answers stay in this screen.
 					</Text>
+					{baselineOutcome ? (
+						<>
+							<Text style={t.rowTitle}>What-if scenario</Text>
+							<Text style={t.body}>
+								Change the answers below to see what would happen. Your original
+								answers and academic profile are kept.
+							</Text>
+							<Text style={t.body}>
+								Original result · {baselineOutcome.status}
+							</Text>
+							<Action
+								label="Return to original answers"
+								tone="light"
+								onPress={exitScenario}
+							/>
+						</>
+					) : (
+						answered && (
+							<Action
+								label="Try a what-if scenario"
+								tone="light"
+								onPress={() => setBaseline({ level, answers })}
+							/>
+						)
+					)}
 					{china && (
 						<Options
 							question="Which degree are you applying for?"
@@ -244,10 +293,10 @@ function HecEligibility({
 								These findings use your answers and the requirements checked
 								here. HEC and the university make the eligibility decision.
 							</Text>
-							{scholarship && (
+							{!baseline && scholarship && (
 								<SaveActions scholarship={scholarship} steps={nextActions} />
 							)}
-							{nextStep && (
+							{!baseline && nextStep && (
 								<Action
 									label={nextStep.label}
 									onPress={nextStep.run}

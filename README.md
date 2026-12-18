@@ -24,12 +24,12 @@ Follow the [email setup guide](docs/EMAIL_SETUP.md) to configure Supabase SMTP a
 
 ## Implementation and verification
 
-The mobile app uses Expo Router, React Native, SecureStore, and Supabase. Express verifies bearer tokens with Supabase Auth. PostgreSQL handles role enforcement, verification decisions, message visibility, task ownership, and mentorship transitions. The React dashboard provides a mentor review queue. The AI API sends a consenting user's question and official scholarship records to a configured provider. The live catalogue links to Erasmus Mundus, DAAD EPOS, Stipendium Hungaricum for Pakistan, and France Excellence Eiffel. Students can save programmes and track personal target dates and application status in Plan.
+The app uses Expo Router, React Native, SecureStore, and Supabase. Express verifies bearer tokens with Supabase Auth. PostgreSQL enforces account roles, message visibility, task ownership, verification and mentorship decisions. Students can browse, check published criteria, compare programmes, and plan applications before submitting evidence. The web administration portal reviews students and mentors. Sentinel reads evidence in the reviewer’s browser and supports comparison with an authorized university export. Live Gemini assistance uses fixed public topics and requires confirmed email and approval.
 
 Run `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build`. An Expo Android export contains JavaScript and assets. EAS must build the signed installable application separately.
 
-See [progress](docs/PROGRESS.md), [known issues](docs/KNOWN_ISSUES.md), [architecture](docs/ARCHITECTURE.md), [requirements](docs/REQUIREMENTS.md), and [deployment](docs/DEPLOYMENT.md).
+Start with the [V2 feature audit](docs/FEATURE_AUDIT.md) for evidence, incomplete features, and pilot blockers. Also see [progress](docs/PROGRESS.md), [known issues](docs/KNOWN_ISSUES.md), [architecture](docs/ARCHITECTURE.md), [requirements](docs/REQUIREMENTS.md), and [deployment](docs/DEPLOYMENT.md).
 
 ## Project page and pilot
 
-Run `npm run dev -w @scholarbridge/web` to open the public project page. See the [rendered project page](docs/screenshots/project-page.png), [pilot worksheet](docs/PILOT_PROTOCOL.md), and [device checks](docs/DEVICE_CHECKS.md). The administrator dashboard includes an AI Sentinel briefing for aggregate queue counts.
+Run `npm run dev -w @scholarbridge/web` to open the public project page. See the [rendered project page](docs/screenshots/project-page.png), [pilot worksheet](docs/PILOT_PROTOCOL.md), and [device checks](docs/DEVICE_CHECKS.md).

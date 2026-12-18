@@ -7,6 +7,7 @@ import {
 	View,
 } from "react-native";
 import Eligibility from "./Eligibility";
+import ScholarshipComparison from "./ScholarshipComparison";
 import ApplicationChecklist from "./ApplicationChecklist";
 import { eligibilityFor } from "../../../packages/matching-engine/eligibility";
 import type { ControlState } from "./EntryDesign";
@@ -67,6 +68,8 @@ export default function Scholarships({
 	const [applications, setApplications] = useState<Application[]>([]);
 	const [query, setQuery] = useState(initialQuery);
 	const [filter, setFilter] = useState<"all" | "saved" | "deadline">("all");
+	const [compareIds, setCompareIds] = useState<string[]>([]);
+	const [comparing, setComparing] = useState(false);
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState(false);
 	const [revision, setRevision] = useState(0);
@@ -325,6 +328,24 @@ export default function Scholarships({
 			</Card>
 		);
 
+	function toggleComparison(id: string) {
+		setCompareIds((items) =>
+			items.includes(id)
+				? items.filter((item) => item !== id)
+				: items.length < 3
+					? [...items, id]
+					: items,
+		);
+	}
+	if (!plan && comparing)
+		return (
+			<ScholarshipComparison
+				items={catalogue.filter(({ id }) => compareIds.includes(id))}
+				close={() => setComparing(false)}
+				remove={toggleComparison}
+			/>
+		);
+
 	return (
 		<>
 			{plan ? (
@@ -357,6 +378,13 @@ export default function Scholarships({
 					<Text accessibilityLiveRegion="polite" style={t.body}>
 						{rows.length} {rows.length === 1 ? "programme" : "programmes"}
 					</Text>
+					{compareIds.length > 0 && (
+						<Action
+							label={`Compare selected programmes (${compareIds.length}/3)`}
+							tone="light"
+							onPress={() => setComparing(true)}
+						/>
+					)}
 				</>
 			)}
 			{!!message && (
@@ -433,6 +461,16 @@ export default function Scholarships({
 										}
 									/>
 								)}
+								<Action
+									label={
+										compareIds.includes(id)
+											? "Remove from comparison"
+											: "Add to comparison"
+									}
+									tone="light"
+									disabled={compareIds.length === 3 && !compareIds.includes(id)}
+									onPress={() => toggleComparison(id)}
+								/>
 							</>
 						)}
 						{plan && application && (

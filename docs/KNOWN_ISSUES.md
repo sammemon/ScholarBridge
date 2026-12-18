@@ -2,6 +2,8 @@
 
 The Supabase database, Express API, and admin dashboard are online. Android builds are development-signed previews. The Gemini screens and API contract passed fixture tests. Live replies on verified accounts are still an acceptance item.
 
+The V2 baseline `npm audit --omit=dev` reported 20 moderate and 7 high entries. High entries include Expo Router and Zod, whose suggested fixes cross major versions, plus transitive toolchain dependencies. Plan a compatibility-tested dependency update before public distribution. The [feature audit](FEATURE_AUDIT.md) tracks additional product and device acceptance gaps.
+
 ## 1. Get the FYP pilot working
 
 - [ ] Rotate the Google AI Studio key in Supabase Edge Function Secrets before the pilot.

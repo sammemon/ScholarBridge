@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { rank, type Candidate } from "../packages/matching-engine";
+import { rank, readTraits, type Candidate } from "../packages/matching-engine";
 const mentor: Candidate = {
 	id: "b",
 	status: "approved",
@@ -29,4 +29,15 @@ it("orders ties deterministically", () => {
 		"a",
 		"b",
 	]);
+});
+it("treats malformed legacy mentor traits as missing information", () => {
+	const traits = readTraits({
+		language: [null, 1, "Urdu"],
+		country: "Germany",
+		admin: ["ignored"],
+	});
+	expect(traits).toEqual({ language: ["Urdu"] });
+	expect(rank({ country: ["Germany"] }, [{ ...mentor, traits }])[0].score).toBe(
+		0,
+	);
 });

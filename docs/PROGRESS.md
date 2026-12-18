@@ -165,3 +165,10 @@ The admin overview now opens Sentinel’s student and mentor review queues. Sent
 The 390 px browser fixture exercised sign-in with no evidence submission, the Profile access card, a mixed eligibility result, and saving recommendations to the application plan’s Preparation list. The admin browser fixture passed document analysis, registrar comparison, and decisions. The hosted admin Pages deployment passed.
 
 GitHub Actions compiled and published the [0.5.15 Android preview](https://github.com/sammemon/ScholarBridge/releases/tag/v0.5.15-preview) on 17 December 2026. The APK download returned HTTP 200. The live student preview showed playbooks and the pending-approval gate. A live Gemini reply still requires an approved student.
+# V2 audit and stabilization · 18 December 2026
+
+Verified the repository and authenticated GitHub owner, fetched an aligned `main`, and created `feature/scholarbridge-v2-enhancements`. The [feature audit](FEATURE_AUDIT.md) records the baseline against the original objectives and V2 brief. Preserved the existing dark palette, navigation, service configuration and prior user edits to device check files.
+
+Implemented provider-independent AI access checks, redacted JSON Express errors with request IDs, scholarship comparison, HEC what-if scenarios, mentor factor breakdowns and core profile completeness. This milestone requires no database migration. The hosted deployment is unchanged. Automated checks cover role enforcement, JSON error cases, eligibility, matching and SQL policies. Local API and admin builds passed, and browser fixtures exercised web and mobile administration. The published API reported Auth and AI configured and returned HTTP 401 without a session. No live model reply or complete physical-device pilot was claimed.
+
+Remaining release gates include hosted approved-role pilot sessions, reachable dependency advisory remediation, device validation and production signing. The next core workflow work is persistent eligibility history, participant messaging reliability and a notification inbox. Use the audit matrix for dependencies and evaluation limits.

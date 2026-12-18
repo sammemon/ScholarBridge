@@ -14,6 +14,7 @@ import { Card, Heading, IconTile, MenuRow, t } from "./Shell";
 import SupportContact from "./SupportContact";
 import { Action } from "./ui";
 import { verificationCopy } from "./verificationStatus";
+import { academicReadiness } from "./academicReadiness";
 
 export default function ProfileScreen({
 	userId,
@@ -84,6 +85,7 @@ export default function ProfileScreen({
 		.join("")
 		.toUpperCase();
 	const details = academic?.details;
+	const readiness = academicReadiness(details ?? {});
 	if (edit !== undefined)
 		return (
 			<Academic
@@ -211,6 +213,29 @@ export default function ProfileScreen({
 							<Text accessibilityRole="header" style={t.cardTitle}>
 								Academic profile
 							</Text>
+							{academic !== undefined && (
+								<Card>
+									<Text style={t.rowTitle}>
+										{readiness.percent}% of core profile details recorded
+									</Text>
+									<Text style={t.body}>
+										These details help tailor your scholarship search and
+										preparation plan.
+									</Text>
+									{readiness.sections.map((section) => (
+										<Text key={section.label} style={t.body}>
+											{section.label} · {section.documented}/{section.total}
+											{section.missing.length
+												? ` · Add ${section.missing.join(", ")}`
+												: ""}
+										</Text>
+									))}
+									<Text style={t.body}>
+										Scholarship eligibility depends on each provider’s
+										requirements.
+									</Text>
+								</Card>
+							)}
 							<MenuRow
 								icon="person-outline"
 								title="Personal details"

@@ -86,7 +86,18 @@ export function assistant(env: NodeJS.ProcessEnv) {
 	function roleTopics(role: string) {
 		return role === "student" || role === "mentor" ? topics[role] : [];
 	}
-	async function geminiAccess({ db, profile, verifiedEmail }: AssistantMember) {
+	async function assistantAccess({
+		db,
+		profile,
+		verifiedEmail,
+	}: AssistantMember) {
+		const service = gemini ? "Gemini" : "live AI guidance";
+		if (!verifiedEmail)
+			return {
+				status: 403,
+				message: `Confirm your account email to use ${service}.`,
+			};
+		if (profile.role === "admin" && !gemini) return null;
 		const table =
 			profile.role === "student"
 				? "student_verifications"
@@ -96,12 +107,7 @@ export function assistant(env: NodeJS.ProcessEnv) {
 		if (!table)
 			return {
 				status: 403,
-				message: "Gemini is available to verified students and mentors.",
-			};
-		if (!verifiedEmail)
-			return {
-				status: 403,
-				message: "Confirm your account email to use Gemini.",
+				message: "Live guidance is unavailable for this account.",
 			};
 		let review = db.from(table).select("status").eq("user_id", profile.id);
 		if (profile.role === "student")
@@ -115,8 +121,9 @@ export function assistant(env: NodeJS.ProcessEnv) {
 		if (data?.status !== "approved")
 			return {
 				status: 403,
-				message:
-					"Gemini unlocks after your verification is approved in Profile.",
+				message: gemini
+					? "Gemini unlocks after your verification is approved in Profile."
+					: "Live AI guidance unlocks after your verification is approved in Profile.",
 			};
 		return null;
 	}
@@ -129,12 +136,7 @@ export function assistant(env: NodeJS.ProcessEnv) {
 			});
 			return;
 		}
-		if (!gemini) {
-			res.json({ mode: "question" });
-			return;
-		}
-		const choices = roleTopics(profile.role);
-		const denied = await geminiAccess(res.locals as AssistantMember);
+		const denied = await assistantAccess(res.locals as AssistantMember);
 		if (denied) {
 			res.json({
 				mode: "unavailable",
@@ -142,6 +144,11 @@ export function assistant(env: NodeJS.ProcessEnv) {
 			});
 			return;
 		}
+		if (!gemini) {
+			res.json({ mode: "question" });
+			return;
+		}
+		const choices = roleTopics(profile.role);
 		res.json({
 			mode: "topics",
 			topics: choices.map(({ id, label }) => ({ id, label })),
@@ -178,12 +185,12 @@ export function assistant(env: NodeJS.ProcessEnv) {
 					.json({ error: "An AI provider has not been configured." });
 				return;
 			}
+			const denied = await assistantAccess(res.locals as AssistantMember);
+			if (denied) {
+				res.status(denied.status).json({ error: denied.message });
+				return;
+			}
 			if (gemini) {
-				const denied = await geminiAccess(res.locals as AssistantMember);
-				if (denied) {
-					res.status(denied.status).json({ error: denied.message });
-					return;
-				}
 				if (!payload.data.adultInPakistan) {
 					res.status(400).json({
 						error:

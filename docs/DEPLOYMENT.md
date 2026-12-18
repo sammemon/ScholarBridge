@@ -1,5 +1,7 @@
 # Deployment
 
+The V2 enhancement branch uses the existing Android preview workflow and an APK artifact tied to its GitHub Actions run. The hosted API and admin site continue to serve the deployed revision until the branch is reviewed and released. To roll back a later API deployment, repackage and deploy the last verified commit with the same server-side secrets. The first V2 milestone adds no schema migration.
+
 ## Connect a hosted Supabase project
 
 Use a dedicated project and apply the SQL files in `supabase/migrations` in filename order. Enable email confirmation and configure sender details and return links before real registrations. Verify that the student and mentor evidence buckets remain private and that only assigned roles can read or decide review submissions.

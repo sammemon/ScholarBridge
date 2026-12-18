@@ -18,6 +18,19 @@ export type Candidate = {
 	traits: Traits;
 };
 const factors = Object.keys(weights) as Factor[];
+export function readTraits(value: unknown): Traits {
+	const traits: Traits = {};
+	if (!value || typeof value !== "object" || Array.isArray(value))
+		return traits;
+	for (const factor of factors) {
+		const entries = (value as Record<string, unknown>)[factor];
+		if (Array.isArray(entries))
+			traits[factor] = entries.filter(
+				(item): item is string => typeof item === "string" && !!item.trim(),
+			);
+	}
+	return traits;
+}
 function normalized(values: string[] = []) {
 	return new Set(values.map((x) => x.trim().toLowerCase()).filter(Boolean));
 }
@@ -36,9 +49,10 @@ export function rank(
 			(c) => c.status === "approved" && c.accepting && c.capacity > c.active,
 		)
 		.map((c) => {
+			const offeredTraits = readTraits(c.traits);
 			const breakdown = factors.map((factor) => {
 				const wanted = normalized(request[factor]),
-					offered = normalized(c.traits[factor]);
+					offered = normalized(offeredTraits[factor]);
 				const matches = [...wanted].filter((v) => offered.has(v));
 				const missing = !wanted.size || !offered.size;
 				return {

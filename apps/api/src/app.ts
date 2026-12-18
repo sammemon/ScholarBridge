@@ -1,5 +1,6 @@
 import { assistant, assistantConfigured } from "./assistant";
-import express from "express";
+import { randomUUID } from "node:crypto";
+import express, { type ErrorRequestHandler } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
@@ -17,9 +18,14 @@ const academic = z
 	.strict();
 export function createApp(env: NodeJS.ProcessEnv = process.env) {
 	const app = express();
+	app.use((_req, res, next) => {
+		res.setHeader("X-Request-ID", randomUUID());
+		next();
+	});
 	app.use(
 		helmet(),
 		cors({
+			exposedHeaders: ["X-Request-ID"],
 			origin: (env.CORS_ORIGINS || "")
 				.split(",")
 				.map((x) => x.trim())
@@ -104,5 +110,28 @@ export function createApp(env: NodeJS.ProcessEnv = process.env) {
 			.status(error ? 422 : 200)
 			.json(error ? { error: "Profile could not be saved" } : { saved: true });
 	});
+	const respondToError: ErrorRequestHandler = (failure, _req, res, next) => {
+		if (res.headersSent) {
+			next(failure);
+			return;
+		}
+		if (failure?.type === "entity.parse.failed") {
+			res.status(400).json({ error: "Request body is not valid JSON." });
+			return;
+		}
+		if (failure?.type === "entity.too.large") {
+			res.status(413).json({ error: "Request body exceeds the allowed size." });
+			return;
+		}
+		console.error(
+			JSON.stringify({
+				event: "request_failed",
+				requestId: res.getHeader("X-Request-ID"),
+				status: 500,
+			}),
+		);
+		res.status(500).json({ error: "The request could not be completed." });
+	};
+	app.use(respondToError);
 	return app;
 }

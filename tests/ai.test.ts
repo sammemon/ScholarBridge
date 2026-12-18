@@ -113,6 +113,26 @@ it("returns a read-only mentor draft", async () => {
 	expect(body.tasks).toEqual([]);
 	expect(body.sources[0].id).toBe(source.id);
 });
+it.each(["openai", "openai-compatible", "anthropic"])(
+	"checks email and student or mentor approval before contacting %s",
+	async (provider) => {
+		for (const [role, email, status] of [
+			["student", "student@example.invalid", "submitted"],
+			["mentor", "mentor@example.invalid", "suspended"],
+			["student", "", "approved"],
+		]) {
+			const { app, insert } = setup(role, guidance, provider, email, status);
+			const options = await request(app).get("/options").expect(200);
+			expect(options.body.mode).toBe("unavailable");
+			await request(app)
+				.post("/")
+				.send({ question: "Help", consent: true })
+				.expect(403);
+			expect(fetch).not.toHaveBeenCalled();
+			expect(insert).not.toHaveBeenCalled();
+		}
+	},
+);
 it("denies unapproved students and keeps private data out of Gemini requests", async () => {
 	const denied = setup(
 		"student",
