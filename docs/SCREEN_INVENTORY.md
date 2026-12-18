@@ -9,5 +9,11 @@ Inspected the rendered Figma Make welcome screen, demo account chooser, and stud
 | Mentor home | Capacity, requests, posts, sessions. Home, Explore, AI Copilot, Mentorship, Profile | Applications, private evidence, offers, unified cases, community publication and AI guidance. |
 | Administrative overview | Accounts, review queue, reports, Sentinel briefing. Overview, AI Sentinel, Verification, Reports, Users | Role-checked case review, private evidence, counts, moderation and audit history. Sentinel includes aggregate briefings. User management remains incomplete. |
 
-Full click-through coverage and pixel-level visual comparison remain outstanding.
+## V2 application checks
+
+The welcome dialog, sign-in entry, both registration form variants, required-field errors and next-step scrolling passed browser checks across desktop and 360 px and 320 px mobile layouts. These are form interaction checks. The hosted email and password lifecycle still requires its device acceptance run.
+
+The 390 px connected fixture checked Profile, pre-verification navigation, Explore comparison, HEC eligibility, exiting a hypothetical scenario, saving preparation actions, moving into the application plan and opening the match explanation. The mobile administrative fixture checked role denial, dashboard navigation, a student decision and operations. The web administrative fixture checked document reading, comparison and both student and mentor decision paths.
+
+Remaining manual coverage includes a complete click-through of live messaging, uploads, notification delivery, native keyboard layouts, screen readers and physical device lifecycle behavior.
 

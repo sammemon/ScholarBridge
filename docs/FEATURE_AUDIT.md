@@ -46,3 +46,13 @@ Verification is specific to the listed environment. PostgreSQL policy tests use 
 - The verified baseline has 38 tests. See [TESTING.md](TESTING.md) for what these actually cover.
 - The first stabilization target is assistant authorization across provider configurations and safe API response handling. Complete the student preparation and mentor decision paths using existing components and persisted data.
 - Run Phase 2 flows with synthetic data before applying any new migration to a hosted environment. Record device, hosted role isolation, release signing and live provider acceptance separately in [PROGRESS.md](PROGRESS.md).
+
+## First V2 milestone results
+
+| Workflow | Verified evidence | Still open |
+| --- | --- | --- |
+| Live assistant access | Supertest checks approval and confirmed email before requests to Gemini, Anthropic and both OpenAI modes. Tests also reject invented citations and check mentor drafts carry no task actions. | Live approved-role provider responses, per-account limits and tool provenance |
+| Profiles and search | The connected browser fixture verifies an unverified account can open Profile, compare catalogue entries and access the underlying application plan. Unit tests verify how recorded profile fields are counted. | Hosted account switching, full readiness assessment and advanced filtering |
+| HEC eligibility and what-if | Browser scenario changes the assessment, hides the save action, restores the original and saves real recommended actions. | Persisted history and expanded rule coverage |
+| Mentor matching | Unit fixture verifies normalization and malformed legacy traits. Browser fixture opens the displayed breakdown and checks the vacancy, matching factor and missing factor. | Pending-demand ranking, appointment scheduling and participant feedback |
+| Device and pilot | Account entry passed at 1366×768, 360×800 and 320×520. ADB detected no connected device. | Full physical-device and hosted pilot acceptance |
