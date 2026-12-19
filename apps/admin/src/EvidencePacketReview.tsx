@@ -9,6 +9,7 @@ import {
 	evidenceFormat,
 	maxEvidenceBytes,
 	packetFiles,
+	requiredEvidence,
 	type EvidencePacket,
 	type EvidenceRole,
 } from "../../../packages/verification/evidence";
@@ -50,9 +51,11 @@ export default function EvidencePacketReview({
 		if (!packet || busy) return;
 		setBusy(true);
 		setFindings([]);
+		setFeedback("");
 		try {
 			const { readEvidenceText } = await import("./readEvidenceText");
-			for (const document of files) {
+			const inspected = new Map<string, string>();
+			for (const [index, document] of files.entries()) {
 				let notes: string[];
 				let needsReview = false;
 				try {
@@ -72,15 +75,28 @@ export default function EvidencePacketReview({
 					) {
 						throw new Error("The file format or size needs manual review.");
 					}
+					const digest = await crypto.subtle.digest(
+						"SHA-256",
+						await data.arrayBuffer(),
+					);
+					const fingerprint = new Uint8Array(digest).join("-");
+					const duplicate = inspected.get(fingerprint);
+					inspected.set(fingerprint, document.label);
 					const text = await readEvidenceText(data, format.mime);
+					const kind = requiredEvidence[applicantRole][index];
 					({ notes, needsReview } = analyzeEvidenceText(
 						text,
 						packet,
 						name,
-						document.label === "Scholarship award letter"
-							? award?.scholarship
-							: undefined,
+						kind === "award" ? award?.scholarship : undefined,
+						kind,
 					));
+					if (duplicate) {
+						needsReview = true;
+						notes.unshift(
+							`Identical upload to ${duplicate}. Check whether separate evidence is required.`,
+						);
+					}
 				} catch (failure) {
 					needsReview = true;
 					notes = [
@@ -186,9 +202,23 @@ export default function EvidencePacketReview({
 					<button type="button" disabled={busy} onClick={() => void analyze()}>
 						{busy ? "Reading evidence…" : "Analyze uploaded evidence"}
 					</button>
-					{findings.map(({ label, notes }) => (
+					{!busy && findings.length > 0 && (
+						<p>
+							{findings.filter((finding) => finding.needsReview).length} of{" "}
+							{files.length} documents need follow-up ·{" "}
+							{comparison
+								? `${comparison.fields.filter((field) => field.result === "Matches").length} of ${comparison.fields.length} registrar fields match`
+								: "Registrar confirmation pending"}
+						</p>
+					)}
+					{findings.map(({ label, notes, needsReview }) => (
 						<div key={label} aria-live="polite">
 							<strong>{label}</strong>
+							<p>
+								{needsReview
+									? "Inspect the original and clarify missing or conflicting fields."
+									: "Checked fields located. Confirm the issuer and dates."}
+							</p>
 							<ul>
 								{notes.map((note) => (
 									<li key={note}>{note}</li>

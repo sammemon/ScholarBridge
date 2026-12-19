@@ -209,6 +209,8 @@ try {
       }
       await structured.getByLabel('University record export (JSON)').setInputFiles({name:'fixture-registrar.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({institution:'Fixture University',source_reference:'Fixture registrar',records:[{student_number:'SB-001',full_name:'Sample Student',term:'Fall 2026',sgpa:3.2,cgpa:3.7,scale:4}]}))});
       await structured.getByText(/Cumulative GPA.*Differs/).waitFor();
+      await structured.getByText(/Identical upload to University student ID/).waitFor({timeout:60000});
+      await structured.getByText(/Manual follow-up needed/).waitFor();
       assert.equal(writes.length,0);
       await approve.click();
       await page.getByText('Record a reason for this decision.').waitFor();

@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import {
+	analyzeEvidenceText,
 	compareUniversityRecord,
 	readUniversityExport,
 	summarizeEvidenceText,
@@ -23,6 +24,50 @@ const packet: EvidencePacket = {
 	identity_path: "fixture/id.jpg",
 	record_path: "fixture/record.pdf",
 };
+
+it("requires identity boundaries, role-specific evidence and unambiguous grade values", () => {
+	const identity = "Fixture University Sample Student SB-001";
+	const record = identity + " Fall 2026 SGPA 3.20 CGPA 3.60";
+	const review = (text: string) =>
+		analyzeEvidenceText(text, packet, "Sample Student", undefined, "record");
+	expect(review(record).needsReview).toBe(false);
+	for (const text of [
+		identity,
+		record.replace("001", "0012"),
+		record.replace("3.60", "3.609"),
+		record + " CGPA 2.70",
+		record.replace("Sample Student", "Other Student"),
+		record.replace("Fall 2026", "Spring 2025"),
+	])
+		expect(review(text).needsReview).toBe(true);
+	expect(
+		analyzeEvidenceText(
+			identity,
+			packet,
+			"Sample Student",
+			undefined,
+			"identity",
+		).needsReview,
+	).toBe(false);
+	expect(
+		analyzeEvidenceText(
+			identity,
+			packet,
+			"Sample Student",
+			"Test Award",
+			"award",
+		).needsReview,
+	).toBe(true);
+	expect(
+		analyzeEvidenceText(
+			"Sample Student Test Award",
+			packet,
+			"Sample Student",
+			"Test Award",
+			"award",
+		).needsReview,
+	).toBe(false);
+});
 
 it("validates GPA values and accepts a university record without GPA results", () => {
 	expect(evidenceDetails(input)).toMatchObject({

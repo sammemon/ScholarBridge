@@ -179,3 +179,5 @@ All 44 automated tests, workspace typechecking, lint error checks, and the brows
 The ScholarMind branch adds a three-role gateway that uses signed-in Supabase reads, the shared eligibility and mentor matching engines, explicit preparation saves, and metadata-only execution logs. The admin console retains its local evidence analysis. No database migration was needed.
 
 All 48 automated tests passed, including role boundaries, source-grounded Erasmus and HEC checks, scoped mentor workloads, private data minimization and unavailable tools. Typechecking, lint, API and dashboard builds, Edge packaging and browser fixtures passed. A signed-in preview using the local gateway and hosted Supabase returned live catalogue entries and the expected Erasmus degree result.
+
+ScholarMind mobile 0.5.18 and Edge version 6 use c11910c. The hosted pending pilot saw approval requirements on both AI routes. Mentor and student case guidance, metadata history, CGPA scenarios and local evidence warnings are covered by the expanded suite. All 58 tests passed along with student and administrator browser checks. See [the acceptance record](AI_PROGRESS.md).

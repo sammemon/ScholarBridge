@@ -1,3 +1,3 @@
 # Remaining ScholarMind work
 
-Durable run history and conversation controls, contextual guidance across mentorship, GPA projection, CV/SOP analysis, proactive reminders, and a general approval lifecycle remain open. Hosted gateway and live model acceptance need an approved pilot. Full directory ranking currently uses a bounded candidate window.
+Approved student and mentor pilots are needed for hosted positive-path testing, including Gemini replies, real assignments and post-mentorship summaries. The current directory uses a 60-candidate window. The catalogue reader considers up to 12 entries. Expanded CV and SOP feedback, transcript layout extraction, conversation controls, event-triggered background work, immutable audit records and broader action approvals remain open. The planner uses typed workflows. Model-directed planning and streaming remain open.

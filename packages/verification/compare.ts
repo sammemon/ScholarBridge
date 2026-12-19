@@ -1,4 +1,9 @@
-import { type EvidencePacket, type EvidenceRole, parseGrade } from "./evidence";
+import {
+	type EvidenceKind,
+	type EvidencePacket,
+	type EvidenceRole,
+	parseGrade,
+} from "./evidence";
 
 type RecordValue = string | number | null;
 type UniversityRecord = Record<string, RecordValue>;
@@ -135,6 +140,7 @@ export function analyzeEvidenceText(
 	packet: EvidencePacket,
 	fullName?: string,
 	scholarship?: string,
+	kind?: EvidenceKind,
 ) {
 	if (!raw.trim())
 		return {
@@ -142,13 +148,26 @@ export function analyzeEvidenceText(
 			needsReview: true,
 		};
 	const text = normalized(raw);
-	const compact = text.replaceAll(" ", "");
-	const checks = [
-		fullName && ["Applicant name", text.includes(normalized(fullName))],
-		["University name", text.includes(normalized(packet.institution))],
-		["Student number", compact.includes(registration(packet.student_number))],
-		scholarship && ["Scholarship name", text.includes(normalized(scholarship))],
-	].filter((item): item is [string, boolean] => Array.isArray(item));
+	const contains = (value?: string) => {
+		const term = normalized(value ?? "");
+		return !!term && ` ${text} `.includes(` ${term} `);
+	};
+	const checks: [string, boolean][] = [["Applicant name", contains(fullName)]];
+	if (kind !== "award") {
+		const id = registration(packet.student_number);
+		// OCR may split an identifier at a dash. Require both token boundaries.
+		const numberPattern = new RegExp(
+			`(?:^| )${Array.from(id).join(" *")}(?: |$)`,
+			"u",
+		);
+		checks.push(
+			["University name", contains(packet.institution)],
+			["Student number", !!id && numberPattern.test(text)],
+		);
+	}
+	if (kind === "record") checks.push(["Academic term", contains(packet.term)]);
+	if (kind === "award" || scholarship)
+		checks.push(["Scholarship name", contains(scholarship)]);
 	const findings = checks.map(
 		([label, found]) =>
 			`${label}: ${found ? "located in extracted text" : "not located in extracted text"}.`,
@@ -161,24 +180,42 @@ export function analyzeEvidenceText(
 		findings.push(
 			"The text mentions a fee or payment receipt. Confirm the file is the required document type.",
 		);
+	needsReview ||= checks.some(([, found]) => !found);
 	for (const [label, pattern, claim] of [
 		[
 			"Semester GPA",
-			/\b(?:sgpa|semester\s+gpa)\s*[:=]?\s*(\d+(?:[.,]\d{1,2})?)/i,
+			/\b(?:sgpa|semester\s+gpa)\s*[:=]?\s*(\d+(?:[.,]\d+)?)/gi,
 			packet.sgpa,
 		],
 		[
 			"Cumulative GPA",
-			/\b(?:cgpa|cumulative\s+gpa)\s*[:=]?\s*(\d+(?:[.,]\d{1,2})?)/i,
+			/\b(?:cgpa|cumulative\s+gpa)\s*[:=]?\s*(\d+(?:[.,]\d+)?)/gi,
 			packet.cgpa,
 		],
 	] as const) {
-		const score = raw.match(pattern)?.[1];
-		if (claim != null && score) {
-			const matches = parseGrade(score) === claim;
+		const scores = Array.from(raw.matchAll(pattern), (match) =>
+			parseGrade(match[1]),
+		);
+		if (claim != null && scores.length) {
+			if (
+				scores.some((value) => !Number.isFinite(value)) ||
+				new Set(scores).size > 1
+			) {
+				findings.push(
+					`${label}: confirm the relevant term and precision manually.`,
+				);
+				needsReview = true;
+				continue;
+			}
+			const matches = scores[0] === claim;
 			needsReview ||= !matches;
 			findings.push(
 				`${label}: ${matches ? "matches the declared value" : "differs from the declared value"}.`,
+			);
+		} else if (kind === "record" && packet.grade_status === "reported") {
+			needsReview = true;
+			findings.push(
+				`${label}: locate the declared result on the original record.`,
 			);
 		}
 	}
