@@ -11,6 +11,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Card, IconTile, t } from "./Shell";
 import { color } from "./palette";
 import AssignedTasks from "./AssignedTasks";
+import ScholarMindWorkspace from "./ScholarMindWorkspace";
 import DocumentReviews from "./DocumentReviews";
 import { db } from "./client";
 import { Action, Field, s } from "./ui";
@@ -61,12 +62,14 @@ export default function Workspace({
 	section,
 	openResources,
 	openVerification,
+	token,
 }: {
 	role: string;
 	id: string;
 	section: string;
 	openResources?: () => void;
 	openVerification?: () => void;
+	token?: string;
 }) {
 	const [revision, refresh] = useState(0),
 		[error, setError] = useState(""),
@@ -470,6 +473,26 @@ export default function Workspace({
 											)}
 											{requestFor === m.id ? (
 												<>
+													{!goal && (
+														<Action
+															label="Draft a request from my preferences"
+															tone="light"
+															onPress={() => {
+																const target =
+																	prefs.scholarship?.[0] ||
+																	"a scholarship application";
+																const focus =
+																	prefs.assistance?.slice(0, 2).join(" and ") ||
+																	"reviewing the application requirements";
+																setGoal(
+																	`Hello ${o.full_name}, I’m preparing for ${target}. Your experience with ${o.scholarship} could help me with ${focus}. Could we agree on a first milestone and a date to review my progress?`.slice(
+																		0,
+																		1500,
+																	),
+																);
+															}}
+														/>
+													)}
 													<Field
 														label="What would you like help with?"
 														value={goal}
@@ -589,6 +612,21 @@ export default function Workspace({
 										{c.status}
 										{c.end_at ? " · Ends " + c.end_at.slice(0, 10) : ""}
 									</Text>
+									{token &&
+										(c.status === "pending" ||
+											(c.status === "active" &&
+												(role === "student" ||
+													Date.parse(c.end_at ?? "") > Date.now())) ||
+											(role === "student" &&
+												["completed", "expired"].includes(c.status))) && (
+											<ScholarMindWorkspace
+												key={c.status + revision}
+												token={token}
+												student={role === "student"}
+												mentorshipId={c.id}
+												openVerification={openVerification}
+											/>
+										)}
 									{(c.status === "pending"
 										? role === "mentor"
 											? ["active", "declined"]

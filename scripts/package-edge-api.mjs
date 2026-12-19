@@ -46,6 +46,7 @@ console.log(
 		{
 			name: "scholarMind.ts",
 			content: scholarMind
+				.replace('"./assistant"', '"./assistant.ts"')
 				.replace('"../../../packages/matching-engine/index"', '"./matching.ts"')
 				.replace(
 					'"../../../packages/matching-engine/eligibility"',

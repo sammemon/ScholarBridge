@@ -80,6 +80,25 @@ export function assistantConfigured(env: NodeJS.ProcessEnv) {
 	);
 }
 
+export async function memberApproval(
+	db: SupabaseClient,
+	profile: AssistantMember["profile"],
+	signal?: AbortSignal,
+) {
+	const student = profile.role === "student";
+	if (!student && profile.role !== "mentor") return "denied";
+	let review = db
+		.from(student ? "student_verifications" : "mentor_applications")
+		.select("status")
+		.eq("user_id", profile.id);
+	if (student)
+		review = review.order("created_at", { ascending: false }).limit(1);
+	if (signal) review = review.abortSignal(signal);
+	const { data, error } = await review.maybeSingle();
+	if (error) return "unavailable";
+	return data?.status === "approved" ? "approved" : "denied";
+}
+
 export function assistant(env: NodeJS.ProcessEnv) {
 	const router = Router();
 	const gemini = env.AI_PROVIDER === "gemini";
@@ -109,16 +128,13 @@ export function assistant(env: NodeJS.ProcessEnv) {
 				status: 403,
 				message: "Live guidance is unavailable for this account.",
 			};
-		let review = db.from(table).select("status").eq("user_id", profile.id);
-		if (profile.role === "student")
-			review = review.order("created_at", { ascending: false }).limit(1);
-		const { data, error } = await review.maybeSingle();
-		if (error)
+		const approval = await memberApproval(db, profile);
+		if (approval === "unavailable")
 			return {
 				status: 503,
 				message: "Verification is temporarily unavailable. Try again.",
 			};
-		if (data?.status !== "approved")
+		if (approval !== "approved")
 			return {
 				status: 403,
 				message: gemini

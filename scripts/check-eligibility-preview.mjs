@@ -277,6 +277,20 @@ try {
 			.getByText("Published scholarship sources · completed", { exact: true })
 			.waitFor();
 		await page.getByText("Fixture criterion", { exact: true }).waitFor();
+		await button("Simulate my graduation CGPA").click();
+		const grades = {
+			"Maximum grade on your scale": "4",
+			"Current CGPA": "3",
+			"Completed graded credits": "90",
+			"Remaining graded credits": "30",
+			"Expected average GPA on remaining credits": "4",
+			"Target CGPA": "3.2",
+		};
+		for (const [label, value] of Object.entries(grades))
+			await page.getByLabel(label, { exact: true }).fill(value);
+		await button("Calculate projection").click();
+		await page.getByText("Projected CGPA · 3.25", { exact: true }).waitFor();
+		await page.getByText(/remaining credits · 3.80/).waitFor();
 		await button("Open in Explore").click();
 		await page.getByText(scholarship.title, { exact: true }).first().waitFor();
 	}

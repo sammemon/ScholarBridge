@@ -6,18 +6,21 @@ import type {
 } from "../../api/src/scholarMind";
 import { apiBaseUrl } from "./client";
 import { SaveActions } from "./Eligibility";
+import AcademicSimulation from "./AcademicSimulation";
+import { Action } from "./ui";
+import { Card, IconTile, t } from "./Shell";
 
 const workspaceUrl =
 	process.env.EXPO_PUBLIC_SCHOLARMIND_API_URL?.trim().replace(/\/+$/, "") ||
 	apiBaseUrl;
-import { Action } from "./ui";
-import { Card, IconTile, t } from "./Shell";
 
 const stepLabels: Record<string, string> = {
 	academic: "Academic preferences",
 	catalogue: "Published scholarship sources",
 	mentors: "Verified mentor directory",
 	workload: "Assigned mentorships",
+	mentorSession: "Mentorship review",
+	studentSession: "Mentorship review",
 };
 const qualifications = [
 	"Bachelor completed",
@@ -32,10 +35,14 @@ export default function ScholarMindWorkspace({
 	token,
 	student,
 	openExplore,
+	mentorshipId,
+	openVerification,
 }: {
 	token: string;
 	student: boolean;
-	openExplore: (query: string) => void;
+	openExplore?: (query: string) => void;
+	mentorshipId?: string;
+	openVerification?: () => void;
 }) {
 	const [run, setRun] = useState<ScholarMindRun>();
 	const [programmeId, setProgramme] = useState<string>();
@@ -45,6 +52,7 @@ export default function ScholarMindWorkspace({
 	);
 	const [message, setMessage] = useState("");
 	const [busy, setBusy] = useState(false);
+	const [needsReview, setNeedsReview] = useState(false);
 	const active = useRef<AbortController | null>(null);
 	useEffect(
 		() => () => {
@@ -60,6 +68,8 @@ export default function ScholarMindWorkspace({
 		const timeout = setTimeout(() => controller.abort(), 13000);
 		setBusy(true);
 		setMessage("");
+		setRun(undefined);
+		setNeedsReview(false);
 		try {
 			const response = await fetch(`${workspaceUrl}/v1/assistant/workspace`, {
 				method: "POST",
@@ -71,6 +81,8 @@ export default function ScholarMindWorkspace({
 				signal: controller.signal,
 			});
 			const data = await response.json().catch(() => null);
+			if (response.status === 403 && active.current === controller)
+				setNeedsReview(true);
 			if (!response.ok || !data?.steps || !data?.cards)
 				throw new Error(
 					data?.error || "ScholarMind workspace is unavailable on this server.",
@@ -101,25 +113,34 @@ export default function ScholarMindWorkspace({
 				{student ? "ScholarMind Navigator" : "ScholarMind Copilot"}
 			</Text>
 			<Text style={t.body}>
-				{student
-					? "Check the published catalogue, identify what to confirm and find verified mentor matches."
-					: "Review your pending requests and active mentorships."}
+				{mentorshipId
+					? "Review the goal and prepare for the next step in this mentorship."
+					: student
+						? "Check the published catalogue, identify what to confirm and find verified mentor matches."
+						: "Review your pending requests and active mentorships."}
 			</Text>
 			<Action
 				label={
 					busy
 						? "Checking your workspace…"
-						: student
-							? "Build my scholarship brief"
-							: "Check my mentor workload"
+						: mentorshipId
+							? "Review this mentorship"
+							: student
+								? "Build my scholarship brief"
+								: "Check my mentor workload"
 				}
 				disabled={busy || !workspaceUrl}
 				onPress={() => {
 					setProgramme(undefined);
 					void execute(
-						student
-							? { intent: "student-plan" }
-							: { intent: "mentor-workload" },
+						mentorshipId
+							? {
+									intent: student ? "student-session" : "mentor-session",
+									mentorshipId,
+								}
+							: student
+								? { intent: "student-plan" }
+								: { intent: "mentor-workload" },
 					);
 				}}
 			/>
@@ -181,6 +202,18 @@ export default function ScholarMindWorkspace({
 					{message}
 				</Text>
 			)}
+			{needsReview && openVerification && (
+				<Action
+					label="Check my verification"
+					tone="light"
+					onPress={openVerification}
+				/>
+			)}
+			{!workspaceUrl && (
+				<Text style={t.body}>
+					ScholarMind needs a configured API connection.
+				</Text>
+			)}
 			{run && (
 				<View style={{ gap: 10 }} accessibilityLiveRegion="polite">
 					<Text style={t.body}>{run.summary}</Text>
@@ -215,7 +248,7 @@ export default function ScholarMindWorkspace({
 									}
 								/>
 							)}
-							{card.programmeId && (
+							{card.programmeId && openExplore && (
 								<Action
 									label="Open in Explore"
 									tone="light"
@@ -235,8 +268,14 @@ export default function ScholarMindWorkspace({
 							)}
 						</View>
 					))}
+					{run.historySaved === false && (
+						<Text style={t.body}>
+							Run history could not be saved. Your results are available here.
+						</Text>
+					)}
 				</View>
 			)}
+			{student && run && !mentorshipId && <AcademicSimulation />}
 		</Card>
 	);
 }

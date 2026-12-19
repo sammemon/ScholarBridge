@@ -43,19 +43,44 @@ const fixture = {
 		],
 	},
 	mentor_applications: { data: { status: "approved" }, count: 3 },
-	mentorships: { count: 2 },
-	student_verifications: { count: 4 },
+	mentorships: {
+		count: 2,
+		data: {
+			status: "active",
+			goal: "Review my shortlist",
+			weeks: 4,
+			end_at: "2099-01-01T00:00:00Z",
+		},
+	},
+	mentorship_tasks: {
+		data: [
+			{ done: true, title: "First task", due: null },
+			{ done: false, title: "Prepare questions", due: "2020-01-01" },
+		],
+	},
+	student_verifications: { count: 4, data: { status: "approved" } },
+	ai_sessions: { error: null },
 	reports: { count: 1 },
 };
-function setup(role: string, verified = true, unavailable?: string) {
+function setup(
+	role: string,
+	verified = true,
+	unavailable?: string,
+	overrides: Record<string, unknown> = {},
+) {
 	const calls: string[][] = [];
+	const history: unknown[] = [];
 	const app = express();
 	function query(table: string) {
 		const result =
 			unavailable === table
 				? { error: { message: "private server error" } }
-				: fixture[table as keyof typeof fixture];
-		const builder = {
+				: (overrides[table] ?? fixture[table as keyof typeof fixture]);
+		const builder = Object.assign(Promise.resolve(result), {
+			insert: (data: unknown) => {
+				history.push(data);
+				return builder;
+			},
 			select: () => builder,
 			eq: (key: string, value: string | boolean) => {
 				calls.push([table, key, String(value)]);
@@ -66,9 +91,7 @@ function setup(role: string, verified = true, unavailable?: string) {
 			limit: () => builder,
 			abortSignal: () => builder,
 			maybeSingle: async () => result,
-			then: (resolve: (value: unknown) => unknown) =>
-				Promise.resolve(result).then(resolve),
-		};
+		});
 		return builder;
 	}
 	app.use(
@@ -83,8 +106,126 @@ function setup(role: string, verified = true, unavailable?: string) {
 		},
 		scholarMindRouter(),
 	);
-	return { app, calls };
+	return { app, calls, history };
 }
+
+it.each(["student", "mentor"])(
+	"blocks pending %s workflows before reading data and fails closed on review errors",
+	async (role) => {
+		const table =
+			role === "student" ? "student_verifications" : "mentor_applications";
+		const intent = role === "student" ? "student-plan" : "mentor-workload";
+		const pending = setup(role, true, undefined, {
+			[table]: { data: { status: "submitted" } },
+		});
+		await request(pending.app).post("/").send({ intent }).expect(403);
+		expect(pending.calls).toEqual([[table, "user_id", applicant]]);
+		expect(pending.history).toEqual([]);
+		await request(setup(role, true, table).app)
+			.post("/")
+			.send({ intent })
+			.expect(503);
+	},
+);
+
+it("builds a case agenda from assigned work and saves metadata alone", async () => {
+	const { app, calls, history } = setup("mentor");
+	const { body } = await request(app)
+		.post("/")
+		.send({ intent: "mentor-session", mentorshipId: programme })
+		.expect(200);
+	expect(calls).toContainEqual(["mentorships", "id", programme]);
+	expect(calls).toContainEqual(["mentorships", "mentor_id", applicant]);
+	expect(calls).toContainEqual([
+		"mentorship_tasks",
+		"mentorships.mentor_id",
+		applicant,
+	]);
+	expect(calls).toContainEqual([
+		"mentorship_tasks",
+		"mentorships.status",
+		"active",
+	]);
+	expect(JSON.stringify(body.cards)).toContain("1 of 2 complete · 1 overdue");
+	expect(JSON.stringify(body.cards)).toContain("Prepare questions");
+	expect(body.historySaved).toBe(true);
+	expect(history).toEqual([
+		{
+			owner_id: applicant,
+			agent: "Copilot",
+			question: "mentor-session",
+			response: {
+				kind: "workspace",
+				intent: "mentor-session",
+				runId: body.id,
+				steps: body.steps,
+			},
+		},
+	]);
+});
+
+it.each(["completed", "expired", "active"])(
+	"restricts ended cases to the student's own work (%s)",
+	async (status) => {
+		const overrides = {
+			mentorships: {
+				data: {
+					...fixture.mentorships.data,
+					status,
+					end_at: "2020-01-01T00:00:00Z",
+				},
+			},
+		};
+		const mentorCase = setup("mentor", true, undefined, overrides);
+		const studentCase = setup("student", true, undefined, overrides);
+		const denied = await request(mentorCase.app)
+			.post("/")
+			.send({ intent: "mentor-session", mentorshipId: programme })
+			.expect(200);
+		expect(denied.body.cards).toEqual([]);
+		expect(
+			mentorCase.calls.some(([table]) => table === "mentorship_tasks"),
+		).toBe(false);
+		const allowed = await request(studentCase.app)
+			.post("/")
+			.send({ intent: "student-session", mentorshipId: programme })
+			.expect(200);
+		expect(allowed.body.summary).toContain("Mentorship ended");
+		expect(studentCase.calls).toContainEqual([
+			"mentorships",
+			"student_id",
+			applicant,
+		]);
+		expect(studentCase.calls).toContainEqual([
+			"mentorship_tasks",
+			"mentorships.student_id",
+			applicant,
+		]);
+	},
+);
+
+it("handles another person's case, pending goals, and history outages without leaking tasks", async () => {
+	const hidden = setup("student", true, undefined, {
+		mentorships: { data: null },
+	});
+	const input = { intent: "student-session", mentorshipId: programme };
+	const result = await request(hidden.app).post("/").send(input).expect(200);
+	expect(result.body.cards).toEqual([]);
+	expect(hidden.calls.some(([table]) => table === "mentorship_tasks")).toBe(
+		false,
+	);
+	const pending = setup("student", true, "ai_sessions", {
+		mentorships: {
+			data: { ...fixture.mentorships.data, status: "pending", end_at: null },
+		},
+	});
+	const reply = await request(pending.app).post("/").send(input).expect(200);
+	expect(reply.body.historySaved).toBe(false);
+	expect(reply.body.summary).toContain("4 weeks");
+	expect(pending.calls.some(([table]) => table === "mentorship_tasks")).toBe(
+		false,
+	);
+});
 
 it("runs source-grounded eligibility and ranks actual directory records without exposing raw profile data", async () => {
 	const { app, calls } = setup("student");

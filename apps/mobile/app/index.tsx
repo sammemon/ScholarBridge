@@ -253,6 +253,7 @@ function Member({
 								role={profile.role}
 								id={session.user.id}
 								section="Mentorship"
+								token={session.access_token}
 								openResources={() => open("Explore", "Resources")}
 								openVerification={() => setOnboarding(true)}
 							/>
@@ -272,6 +273,7 @@ function Member({
 								token={session.access_token}
 								student={role === "student"}
 								openExplore={openScholarships}
+								openVerification={() => setOnboarding(true)}
 							/>
 							<AssistantPanel
 								token={session.access_token}

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Router } from "express";
 import { z } from "zod";
+import { memberApproval } from "./assistant";
 import { rank, readTraits } from "../../../packages/matching-engine/index";
 import {
 	assessErasmus,
@@ -35,6 +36,18 @@ const input = z.discriminatedUnion("intent", [
 		})
 		.strict(),
 	z.object({ intent: z.literal("mentor-workload") }).strict(),
+	z
+		.object({
+			intent: z.literal("student-session"),
+			mentorshipId: z.string().uuid(),
+		})
+		.strict(),
+	z
+		.object({
+			intent: z.literal("mentor-session"),
+			mentorshipId: z.string().uuid(),
+		})
+		.strict(),
 	z.object({ intent: z.literal("verification-queue") }).strict(),
 ]);
 export type ScholarMindInput = z.infer<typeof input>;
@@ -89,9 +102,68 @@ export type ScholarMindRun = {
 	summary: string;
 	cards: Card[];
 	steps: Step[];
+	historySaved?: boolean;
+};
+
+const caseSummary = z.object({
+	status: z.enum(["pending", "active", "completed", "expired"]),
+	goal: z.string().max(1500),
+	weeks: z.number().int().positive().max(26),
+	end_at: z.string().nullable(),
+});
+const taskSummary = z.object({
+	done: z.boolean(),
+	due: z.string().nullable(),
+	title: z.string().max(250),
+});
+async function readSession({ db, userId, role, signal }: Context, id?: string) {
+	if (!id) throw new Error("Select a mentorship");
+	const mentor = role === "mentor";
+	const result = await db
+		.from("mentorships")
+		.select("status,goal,weeks,end_at")
+		.eq("id", id)
+		.eq(mentor ? "mentor_id" : "student_id", userId)
+		.abortSignal(signal)
+		.maybeSingle();
+	if (result.error) throw result.error;
+	const session = caseSummary.parse(result.data);
+	const expired =
+		session.status === "active" &&
+		(!session.end_at || !(Date.parse(session.end_at) > Date.now()));
+	if (expired) session.status = "expired";
+	if (mentor && session.status !== "pending" && session.status !== "active")
+		throw new Error("Session ended");
+	if (session.status === "pending") return { session, tasks: [] };
+	// Recheck membership at the time of the task read, including the live end date.
+	let query = db
+		.from("mentorship_tasks")
+		.select("title,due,done,mentorships!inner(id)")
+		.eq("mentorship_id", id)
+		.eq(mentor ? "mentorships.mentor_id" : "mentorships.student_id", userId);
+	if (mentor)
+		query = query
+			.eq("mentorships.status", "active")
+			.gt("mentorships.end_at", new Date().toISOString());
+	const tasks = await query
+		.order("due", { ascending: true, nullsFirst: false })
+		.limit(101)
+		.abortSignal(signal);
+	if (tasks.error || (mentor && Date.parse(session.end_at!) <= Date.now()))
+		throw new Error("Task review unavailable");
+	return { session, tasks: tasks.data };
+}
+const sessionTool = {
+	read: readSession,
+	output: z.object({
+		session: caseSummary,
+		tasks: z.array(taskSummary).max(101),
+	}),
 };
 
 const tools = {
+	studentSession: { ...sessionTool, role: "student" },
+	mentorSession: { ...sessionTool, role: "mentor" },
 	academic: {
 		role: "student",
 		output: details,
@@ -137,17 +209,8 @@ const tools = {
 	},
 	workload: {
 		role: "mentor",
-		output: z.object({ pending: count, active: count, approved: z.boolean() }),
+		output: z.object({ pending: count, active: count }),
 		async read({ db, userId, signal }: Context) {
-			const approval = await db
-				.from("mentor_applications")
-				.select("status")
-				.eq("user_id", userId)
-				.abortSignal(signal)
-				.maybeSingle();
-			if (approval.error) throw approval.error;
-			if (approval.data?.status !== "approved")
-				return { pending: 0, active: 0, approved: false };
 			const query = (status: string) =>
 				db
 					.from("mentorships")
@@ -162,7 +225,7 @@ const tools = {
 			]);
 			if (pending.error || active.error)
 				throw new Error("Workload unavailable");
-			return { pending: pending.count, active: active.count, approved: true };
+			return { pending: pending.count, active: active.count };
 		},
 	},
 	queue: {
@@ -198,6 +261,8 @@ const tools = {
 } as const;
 type Tool = keyof typeof tools;
 const intentRoles = {
+	"student-session": "student",
+	"mentor-session": "mentor",
 	"student-plan": "student",
 	"mentor-workload": "mentor",
 	"verification-queue": "admin",
@@ -268,7 +333,61 @@ function programmeCards(
 	});
 }
 
-export async function runScholarMind(
+function sessionBrief(
+	data: z.infer<typeof sessionTool.output>,
+	mentor: boolean,
+) {
+	const { session } = data;
+	const cards: Card[] = [
+		{ title: "Mentorship goal", description: session.goal },
+	];
+	if (session.status === "pending") {
+		cards.push({
+			title: "First conversation",
+			description: mentor
+				? "Confirm the intended programme, the nearest deadline and one deliverable you have time to review before accepting."
+				: "Prepare the official programme link, your deadline and one question about the goal above.",
+		});
+		return { summary: `Requested duration · ${session.weeks} weeks`, cards };
+	}
+	const ended = session.status !== "active";
+	const tasks = data.tasks.slice(0, 100);
+	const incomplete = tasks.filter((task) => !task.done);
+	const today = new Date().toISOString().slice(0, 10);
+	const overdue = incomplete.filter((task) => task.due && task.due < today);
+	const next = incomplete[0];
+	cards.push({
+		title:
+			data.tasks.length > 100
+				? "First 100 tasks by due date"
+				: "Assigned tasks",
+		description: `${tasks.length - incomplete.length} of ${tasks.length} complete · ${overdue.length} overdue`,
+	});
+	if (next)
+		cards.push({
+			title: ended ? "Continue independently" : "Next priority",
+			description: next.title + (next.due ? " · Due " + next.due : ""),
+		});
+	cards.push({
+		title: ended ? "Application handover" : "Session agenda",
+		description: ended
+			? "Check your remaining tasks against the official deadline. Keep submission receipts and track the provider’s response."
+			: next
+				? (mentor
+						? "Ask what is blocking this task. "
+						: "Bring your draft and explain what is blocking this task. ") +
+					"Agree on the next deliverable and a review date."
+				: "Compare the goal with the work completed so far. Agree on one next action and who will take it.",
+	});
+	return {
+		summary: ended
+			? "Mentorship ended · Your preparation summary"
+			: `Mentorship in progress · Ends ${session.end_at?.slice(0, 10)}`,
+		cards,
+	};
+}
+
+async function runScholarMind(
 	request: ScholarMindInput,
 	context: Context,
 ): Promise<ScholarMindRun> {
@@ -296,6 +415,19 @@ export async function runScholarMind(
 	let cards: Card[] = [];
 	let summary: string;
 	switch (request.intent) {
+		case "student-session":
+		case "mentor-session": {
+			const mentor = context.role === "mentor";
+			const data = await execute(
+				mentor ? "mentorSession" : "studentSession",
+				request.mentorshipId,
+			);
+			if (data) ({ summary, cards } = sessionBrief(data, mentor));
+			else
+				summary =
+					"This mentorship review is unavailable. Check access and refresh your mentorships.";
+			break;
+		}
 		case "student-plan": {
 			const profile = await execute("academic");
 			const entries = await execute("catalogue", request.programmeId);
@@ -356,10 +488,8 @@ export async function runScholarMind(
 			const workload = await execute("workload");
 			summary = !workload
 				? "Mentor workload is temporarily unavailable."
-				: !workload.approved
-					? "Mentor approval is required to load workload."
-					: "These counts cover mentorships assigned to you.";
-			if (workload?.approved)
+				: "These counts cover mentorships assigned to you.";
+			if (workload)
 				cards = [
 					{ title: "Pending requests", description: String(workload.pending) },
 					{ title: "Active mentorships", description: String(workload.active) },
@@ -416,18 +546,54 @@ export function scholarMindRouter() {
 		};
 		res.once("close", cancel);
 		try {
+			if (profile.role !== "admin") {
+				const approval = await memberApproval(db, profile, controller.signal);
+				if (approval !== "approved") {
+					const unavailable = approval === "unavailable";
+					res.status(unavailable ? 503 : 403).json({
+						error: unavailable
+							? "Verification is temporarily unavailable. Try again."
+							: "ScholarMind unlocks after an administrator approves your evidence in Profile.",
+					});
+					return;
+				}
+			}
 			const run = await runScholarMind(parsed.data, {
 				db,
 				userId: profile.id,
 				role: profile.role,
 				signal: controller.signal,
 			});
+			const metadata = {
+				runId: run.id,
+				intent: parsed.data.intent,
+				steps: run.steps,
+			};
+			const agent =
+				profile.role === "admin"
+					? "Sentinel"
+					: profile.role === "mentor"
+						? "Copilot"
+						: "Navigator";
+			try {
+				const history = await db
+					.from("ai_sessions")
+					.insert({
+						owner_id: profile.id,
+						agent,
+						question: parsed.data.intent,
+						response: { kind: "workspace", ...metadata },
+					})
+					.abortSignal(controller.signal);
+				run.historySaved = !history.error;
+			} catch {
+				run.historySaved = false;
+			}
 			console.info(
 				JSON.stringify({
 					event: "scholarmind_workspace",
-					runId: run.id,
-					intent: parsed.data.intent,
-					steps: run.steps,
+					...metadata,
+					historySaved: run.historySaved,
 				}),
 			);
 			if (!res.destroyed) res.json(run);
